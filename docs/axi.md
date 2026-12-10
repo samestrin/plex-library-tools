@@ -59,6 +59,40 @@ An empty run says so: `counts` is `total: 0`, `folders: []`, and `help` names th
 
 The override commands of `plex_correct_tv_dirs` and `plex_correct_anime_dirs` answer with an `override` object (`folder`, `name`, `action`), or with `count`, `file` and an `overrides` table for `--list-overrides`. They are idempotent: setting the same name again gives `action: unchanged`, removing an override that is not there gives `action: none` (a no-op), and asking for one that is not set gives `name: null` with a `help` line; all three exit 0. `--import-overrides` answers with `imported` (`added`, `skipped`, `already`, `file`) and a `skipped` table.
 
+## The home command
+
+`plex-library-tools` with no arguments is the home view of the current folder. It reads at most 50 folders one level down and never the network:
+
+```text
+bin: ~/.local/bin/plex-library-tools
+description: "Command-line tools for large Plex libraries: ..."
+version: 0.7.0
+folder: /mnt/media/TV
+looks_like: tv library
+counts:
+  folders: 10
+  videos: 0
+  shows: 10
+  movies: 0
+  with_year: 1
+tools[9]{tool,does}:
+  plex_correct_tv_dirs,Rename TV show folders to Title (Year) with TVDB and TMDB
+  ...
+help[3]: Run `plex_correct_tv_dirs /mnt/media/TV` to see which show folders need a year or a better name,...
+```
+
+`looks_like` is `tv library`, `movie library`, `downloads`, `one show`, `one movie`, `not a media folder` or `empty folder`; `sampled: 50 of N folders` appears when there are more folders than it reads. `help` names the tools to run for that kind of folder.
+
+`plex-library-tools setup` registers the home view as a session hook, so an agent session in that folder starts with it:
+
+| Target | Files (inside the project folder only) |
+|---|---|
+| `claude` (default) | a `SessionStart` hook in `.claude/settings.json`, and the skill in `.claude/skills/plex-library-tools/SKILL.md` |
+| `codex` | a `SessionStart` hook in `.codex/hooks.json`, and `[features] hooks = true` in `.codex/config.toml` |
+| `opencode` | a plugin, `.opencode/plugins/plex-library-tools.js`, that adds the home view to the system context |
+
+The hook runs the bare `plex-library-tools` when your `PATH` finds this same file, otherwise its absolute path (through Python for a `.pyz` that is not executable). Other settings and hooks are kept; a hook it wrote earlier that names a moved file is repaired; a second run changes no bytes; `--dry-run` writes nothing. It refuses the home folder, a settings file that is not valid JSON, a symlink that leads out of the folder, and a plugin file it did not write. The result lists each file with `wrote`, `would_write` or `unchanged`.
+
 ## Errors and exit codes
 
 An error is a result of its own on stdout, with a code, a message and, where one exists, a hint that names the command to run:

@@ -14,7 +14,7 @@ Command-line tools for large Plex libraries: fix folder names by looking each sh
 
 ## Install
 
-From a release (one file per tool, Python 3.9 or newer). The assets are one `.pyz` per tool (the nine commands in [Usage](#usage)) and `checksums.txt`:
+From a release (one file per tool, Python 3.9 or newer). The assets are one `.pyz` per command (the ten in [Usage](#usage)) and `checksums.txt`:
 
 ```sh
 gh release download --repo samestrin/plex-library-tools --pattern '*.pyz' --pattern checksums.txt
@@ -43,11 +43,20 @@ uv sync
 uv run plex_correct_tv_dirs --help
 ```
 
-For an agent (Claude Code, Codex and others that read Agent Skills), install the skill; the tools then answer agents with [AXI output](#output-and-exit-codes):
+For an agent, there are two ways; you need only one. The tools answer agents with [AXI output](#output-and-exit-codes) either way.
 
-```sh
-npx skills add samestrin/plex-library-tools --skill plex-library-tools
-```
+- A session hook (Claude Code, Codex, OpenCode): run `setup` in your library or project folder. Each session there then starts with the home view in the agent's context: what the folder looks like and which tool to run. It writes only inside that folder (`.claude/settings.json` and the skill, `.codex/hooks.json` and `.codex/config.toml`, `.opencode/plugins/plex-library-tools.js`), keeps your other settings, and a second run changes nothing.
+
+  ```sh
+  plex-library-tools setup                                 # Claude Code
+  plex-library-tools setup --target claude,codex,opencode
+  ```
+
+- An Agent Skill, loaded only when a task needs it (any agent that reads Agent Skills):
+
+  ```sh
+  npx skills add samestrin/plex-library-tools --skill plex-library-tools
+  ```
 
 ### Upgrade
 
@@ -85,6 +94,7 @@ plex_correct_tv_dirs /mnt/media/TV --execute
 
 | Command | What it does |
 |---|---|
+| `plex-library-tools` | The home view: what the current folder looks like (a TV or movie library, downloads, one show or movie) and which tool to run; `setup` adds it to agent sessions. |
 | `plex_correct_tv_dirs PATH` | Rename TV show folders to `Title (Year)` from the evidence in each folder, TVDB and TMDB. `PATH` is a library (each subfolder is a show) or one show folder. |
 | `plex_correct_anime_dirs PATH` | The same for anime, with AniList as well. |
 | `plex_correct_dirs PATH` | Clean the release names in a folder (`Movie.Name.2020.1080p.BluRay.x264-GRP` becomes `Movie Name (2020) [1080p]`), and give each loose video a folder of its own. |

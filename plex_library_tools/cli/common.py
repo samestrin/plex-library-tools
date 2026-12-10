@@ -56,7 +56,7 @@ def output_setting() -> str:
 def wants_axi(argv: List[str], args=None) -> bool:
     """AXI output: an output flag was given, or PLT_OUTPUT says axi, or it says auto and stdout is not a terminal."""
     if any(a in OUTPUT_FLAGS or a.startswith("--fields=") for a in argv) or (
-            args is not None and (args.axi or args.json or args.min or args.full or args.fields)):
+            args is not None and any(getattr(args, flag, None) for flag in ("axi", "json", "min", "full", "fields"))):
         return True
     try:
         mode = output_setting()
@@ -84,11 +84,11 @@ class ToolParser(argparse.ArgumentParser):
         self._argv = [str(a) for a in (sys.argv[1:] if args is None else args)]
         ns = super().parse_args(self._argv, namespace)
         ns.argv_ = self._argv
-        ns.home_view = ns.path is None  # no folder named: the run on "." also says what the tool is
+        ns.home_view = getattr(ns, "path", "") is None  # no folder named: the run on "." also says what the tool is
         ns.description = self.description
-        if ns.path is None:
+        if ns.home_view:
             ns.path = "."
-        if ns.fields is not None:
+        if getattr(ns, "fields", None) is not None:
             fields = [f.strip() for f in ns.fields.split(",") if f.strip()]
             bad = [f for f in fields if f not in FIELDS]
             if bad or not fields:
@@ -99,7 +99,7 @@ class ToolParser(argparse.ArgumentParser):
         except ValueError as err:
             self.error(str(err))
         ns.axi_mode = wants_axi(self._argv, ns)
-        if ns.json and ns.min:
+        if getattr(ns, "json", False) and getattr(ns, "min", False):
             self.error("--json and --min can't be used together")
         if ns.axi_mode:
             used = [flag for dest, flag in HUMAN_ONLY if getattr(ns, dest, False)]
