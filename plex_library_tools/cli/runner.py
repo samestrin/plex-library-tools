@@ -32,7 +32,8 @@ def execute(args, prog: str, sources_factory: Callable, accept: float) -> int:
     if args.clear_cache:
         cache.clear()
     sources = sources_factory(args, cache)
-    if not sources and getattr(args, "home_view", False):
+    if not sources and getattr(args, "home_view", False) and not args.execute:
+        cache.close()
         return common.no_key_view(args, prog, root)
     if not sources:
         return common.fail(args, prog, common.EXIT_ERROR, "no database key: set TVDB_API_KEY or TMDB_READ_ACCESS_TOKEN (or use --tvdb-key / --tmdb-token)",

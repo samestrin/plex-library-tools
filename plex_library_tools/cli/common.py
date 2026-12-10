@@ -464,11 +464,14 @@ def no_key_view(args, prog: str, root: Path) -> int:
     It is orientation, not work, so it exits 0; a run on a named folder with no key is an error."""
     from ..evidence.folder import parse_folder_name
 
+    if args.fields:
+        return fail(args, prog, EXIT_USAGE, "--fields needs a database key: without one there are no decisions to show",
+                    "Set TMDB_READ_ACCESS_TOKEN or TVDB_API_KEY, then run again")
     folders = show_folders(root)
     rows = [{"folder": f.name, "with_year": parse_folder_name(f.name).year is not None} for f in folders]
     shown = rows if args.full else rows[:ROW_LIMIT]
     data = {"bin": executable(), "description": (args.description or "").split(". ")[0].rstrip(".") + ".", "tool": prog,
-            "version": __version__, "path": str(root), "database": "none",
+            "version": __version__, "path": str(root), "dry_run": True, "database": "none",
             "counts": {"total": len(rows), "with_year": sum(r["with_year"] for r in rows)}, "folders": shown}
     if len(shown) < len(rows):
         data["shown"] = f"{len(shown)} of {len(rows)}"
