@@ -25,7 +25,7 @@ AXI output never asks a question: `--execute` needs `-y`. `--verbose` and `--no-
 
 ```text
 tool: plex_make_movie_years
-version: 0.6.0
+version: 0.7.0
 path: /mnt/media/Movies
 dry_run: true
 counts:

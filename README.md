@@ -407,7 +407,7 @@ For agents and pipes, every tool prints one [AXI](https://axi.md) result instead
 
 ```text
 tool: plex_make_movie_years
-version: 0.6.0
+version: 0.7.0
 path: /mnt/media/Movies
 dry_run: true
 counts:
@@ -427,6 +427,16 @@ help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 ch
 | 1 | An error: no key, a change that could not be made, an unreadable folder, or another run holds the lock. |
 | 2 | Usage error: a bad path or flag, a bad setting, or `--execute` without `-y` when there is no terminal to ask (or in AXI output). |
 | 3 | Done, but some folders need you (or hold only archives). |
+
+## Performance
+
+TOON output is smaller than the same result as JSON, and every run is quick. Measured with plex-library-tools 0.7.0 on a made-up library of 100 items per command (empty files, no network), by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
+
+- TOON (`--axi`) against JSON (`--json`), every row: about 37% fewer bytes in all, from 13% (the home view) to 45% (`plex_make_movie_years`).
+- One run, Python start-up included: under 0.15 seconds for each tool on 100 items.
+- `--version` from a `.pyz` answers before the tool's code loads.
+
+The show tools (`plex_correct_tv_dirs`, `plex_correct_anime_dirs`) are not in the benchmark: their time is the database lookups, which are cached for 7 days.
 
 ## How it works
 

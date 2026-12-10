@@ -4,8 +4,11 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
 ### Added
 
+- `benchmarks/axi_size.py` and [benchmarks/RESULTS.md](benchmarks/RESULTS.md): the size of each tool's TOON result against the same result as JSON on a made-up library (37% smaller in all), and the time of each run.
 - `plex-library-tools`: the home view of the current folder (AXI principles 7, 8 and 10): the tool's path and description, what the folder looks like (a TV or movie library, downloads, one show or movie), its counts from at most 50 folders, the nine tools, and the tools to run next. `plex-library-tools setup [--target claude,codex,opencode] [--dry-run] [--path DIR]` registers it as a session hook for Claude Code (with the skill), Codex (with `[features] hooks = true`) and OpenCode (a plugin), writing only inside the project folder, keeping other settings, repairing a moved file, and changing nothing on a second run. The skill file is generated from the same source, and a test keeps the committed copy equal to it. A tenth `.pyz`, `plex-library-tools.pyz`.
 - AXI: `--fields LIST` adds row fields (`path`, `decided_by`, `score`, `margin`, `chosen`, `moves`, `skipped`). A reason over 200 characters ends `... (truncated, N chars total)`, and `--full` now also shows every reason whole. A run with no folder named starts with `bin` and `description` (the home view). Every `--help` ends with examples.
 
@@ -119,5 +122,6 @@ Releases before 0.6.0 were made in a private repository and are not published; t
 - A local SQLite cache (`~/.cache/plex-library-tools/cache.db`): searches for 7 days, empty searches for 1 day, details for 30 days; expired entries are removed, and an episode list that could not be read to the end is never cached or trusted.
 - Keys are read from the command line, the environment, `./.env`, `~/.config/plex-library-tools/.env`, then `~/.media-library-tools/.env` (the old tools' file). Quoted values and ` # comments` after a value are understood.
 
-[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/samestrin/plex-library-tools/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/samestrin/plex-library-tools/releases/tag/v0.6.0
