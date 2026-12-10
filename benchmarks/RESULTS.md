@@ -6,10 +6,10 @@ Measured with plex-library-tools 0.7.0 on 2026-12-10, Python 3.14.5, Darwin arm6
 
 | Command | JSON bytes | JSON tokens | TOON bytes | TOON tokens | Saved | Time (s) |
 |---|---:|---:|---:|---:|---:|---:|
-| `plex_correct_dirs` | 15760 | 3940 | 11157 | 2789 | 29.2% | 0.062 |
-| `plex_make_shows` | 2189 | 547 | 1225 | 306 | 44.0% | 0.062 |
-| `plex_make_all_seasons` | 2389 | 597 | 1465 | 366 | 38.7% | 0.056 |
-| `plex_make_movie_years` | 10260 | 2565 | 5657 | 1414 | 44.9% | 0.062 |
-| `plex_make_movie_extras` | 10362 | 2590 | 5759 | 1439 | 44.4% | 0.078 |
-| `plex-library-tools` | 1810 | 452 | 1579 | 394 | 12.8% | 0.054 |
-| **total** | 42770 | 10692 | 26842 | 6710 | 37.2% | |
+| `plex_correct_dirs` | 15760 | 3940 | 11157 | 2789 | 29.2% | 0.073 |
+| `plex_make_shows` | 2189 | 547 | 1225 | 306 | 44.0% | 0.09 |
+| `plex_make_all_seasons` | 2389 | 597 | 1465 | 366 | 38.7% | 0.084 |
+| `plex_make_movie_years` | 10260 | 2565 | 5657 | 1414 | 44.9% | 0.087 |
+| `plex_make_movie_extras` | 10362 | 2590 | 5759 | 1439 | 44.4% | 0.101 |
+| `plex-library-tools` | 1820 | 455 | 1589 | 397 | 12.7% | 0.076 |
+| **total** | 42780 | 10695 | 26852 | 6713 | 37.2% | |
