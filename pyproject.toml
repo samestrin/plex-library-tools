@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plex-library-tools"
-version = "0.7.0"
+version = "0.7.1"
 description = "Command-line tools for large Plex libraries: fix folder names with TVDB, TMDB and AniList, sort seasons, movie years and extras, and set aside duplicates."
 readme = "README.md"
 license = "MIT"
