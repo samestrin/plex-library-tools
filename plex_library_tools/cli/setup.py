@@ -18,6 +18,11 @@ import sys
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+try:
+    import tomllib  # Python 3.11+: checks each edit of .codex/config.toml
+except ImportError:  # pragma: no cover - Python 3.9 and 3.10
+    tomllib = None
+
 NAME = "plex-library-tools"
 TARGETS = ("claude", "codex", "opencode")
 OPENCODE_MARKER = "// Managed by `plex-library-tools setup`"
@@ -75,12 +80,16 @@ export default {
 """
 FEATURES_RE = re.compile(r"^\s*\[\s*features\s*\]\s*(#.*)?$")
 TABLE_RE = re.compile(r"^\s*\[")
-HOOKS_KEY_RE = re.compile(r"^\s*hooks\s*=")
-HOOKS_BOOL_RE = re.compile(r"^(\s*hooks\s*=\s*)(?:true|false)(\s*(?:#.*)?)$")
+HOOKS_KEY_RE = re.compile(r"""^\s*(?:hooks|"hooks"|'hooks')\s*=""")
+HOOKS_BOOL_RE = re.compile(r"""^(\s*(?:hooks|"hooks"|'hooks')\s*=\s*)(?:true|false)(\s*(?:#.*)?)$""")
 
 
 class SetupError(Exception):
-    """A problem that stops setup before anything is written."""
+    """A problem that stops setup before anything is written; code is the exit code (1, or 2 for a usage error)."""
+
+    def __init__(self, message: str, code: int = 1):
+        super().__init__(message)
+        self.code = code
 
 
 Plan = Tuple[str, bytes, bool]  # (path relative to the project, content, changed)
@@ -102,8 +111,9 @@ def hook_command() -> str:
     """The command the hooks run: the bare name when PATH finds this very tool, else its absolute path (through
     this Python when the file can't be run by itself, as a .pyz without the executable bit)."""
     exe = running_executable()
-    if not exe or not os.path.isabs(exe) or not os.path.exists(exe):
-        raise SetupError("the path of this plex-library-tools is unknown, so setup can't write a hook that runs it; reinstall it and run setup again")
+    if not exe or not os.path.isabs(exe) or not os.path.exists(exe) or os.path.basename(exe) not in (NAME, NAME + ".pyz"):
+        raise SetupError(f"setup must run from the installed {NAME} or {NAME}.pyz (this run is {exe or 'unknown'}), so the hook "
+                         f"can run it again; install it and run `{NAME} setup`")
     on_path = shutil.which(NAME)
     if on_path and _same_file(on_path, exe):
         return NAME
@@ -121,8 +131,10 @@ def is_setup_hook(command: str) -> bool:
         words = shlex.split(command)
     except ValueError:
         return False
-    target = words[-1] if len(words) in (1, 2) else ""
-    return os.path.isabs(target) and os.path.basename(target) in (NAME, NAME + ".pyz")
+    if len(words) == 1:
+        return os.path.isabs(words[0]) and os.path.basename(words[0]) in (NAME, NAME + ".pyz")
+    return (len(words) == 2 and os.path.basename(words[0]).startswith("python") and os.path.isabs(words[1])
+            and os.path.basename(words[1]) == NAME + ".pyz")  # a Python running the .pyz
 
 
 def _command_words(hook: str) -> List[str]:
@@ -132,7 +144,7 @@ def _command_words(hook: str) -> List[str]:
 def project_dir(path: str) -> Path:
     folder = Path(path).expanduser()
     if not folder.is_dir():
-        raise SetupError(f"{folder} is not a folder")
+        raise SetupError(f"{folder} is not a folder", code=2)
     folder = folder.resolve()
     if folder == Path.home().resolve():
         raise SetupError(f"{folder} is your home folder; setup writes project settings only, never ~/.claude or ~/.codex; run it in a library or project folder")
@@ -222,6 +234,8 @@ def _plan_codex_config(project: Path) -> Plan:
     rel = ".codex/config.toml"
     raw = _read(project, rel)
     text = raw.decode("utf-8") if raw is not None else ""
+    if tomllib is None and ('"""' in text or "\'\'\'" in text):
+        raise SetupError(f"{project / rel} has multi-line strings, which this Python can't check an edit of; add [features] hooks = true by hand")
     lines = text.splitlines(keepends=True)
     header = next((i for i, line in enumerate(lines) if FEATURES_RE.match(line.rstrip("\r\n"))), None)
     if header is not None:
@@ -243,10 +257,6 @@ def _plan_codex_config(project: Path) -> Plan:
         raise SetupError(f"{project / rel} sets features outside a [features] table; refusing to overwrite; add hooks = true to it by hand")
     else:
         out = text + ("\n" if text and not text.endswith("\n") else "") + ("\n" if text else "") + "[features]\nhooks = true\n"
-    try:
-        import tomllib  # Python 3.11+: check the edit gives valid TOML
-    except ImportError:
-        tomllib = None
     if tomllib is not None:
         try:
             if tomllib.loads(out).get("features", {}).get("hooks") is not True:
@@ -297,13 +307,23 @@ def run_setup(path: str, targets: List[str], dry_run: bool, skill: str) -> dict:
         if changed and dry_run:
             status = "would_write"
         elif changed:
-            target = _inside(project, rel)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+            _write(_inside(project, rel), content)
             status = "wrote"
         files.append({"path": rel, "status": status})
     return {"dir": str(project), "targets": targets, "hook": hook, "dry_run": dry_run,
             "changed": any(changed for _, _, changed in plans), "files": files}
+
+
+def _write(target: Path, content: bytes) -> None:
+    """Write a whole new file next to the old one, then swap it in, so a crash never leaves half a file."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        temp.write_bytes(content)
+        os.replace(temp, target)
+    except OSError as err:
+        temp.unlink(missing_ok=True)
+        raise SetupError(f"cannot write {target}: {err.strerror or err}") from None
 
 
 def human_lines(result: dict) -> List[str]:

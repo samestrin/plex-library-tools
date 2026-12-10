@@ -48,9 +48,8 @@ def build_parser():
     parser = common.ToolParser(prog=PROG, description=DESCRIPTION, epilog="Exit codes: 0 done, 1 error, 2 usage error.\n\nexamples:\n" + examples,
                                formatter_class=common.argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", nargs="?", choices=("setup",), help="setup: register the home view as a session hook for agents")
-    parser.add_argument("--target", default="claude", metavar="LIST",
-                        help=f"setup: the agents, from {', '.join(setup.TARGETS)} (default: claude)")
-    parser.add_argument("--path", default=".", metavar="DIR", help="setup: the project folder (default: .)")
+    parser.add_argument("--target", metavar="LIST", help=f"setup: the agents, from {', '.join(setup.TARGETS)} (default: claude)")
+    parser.add_argument("--path", dest="project", metavar="DIR", help="setup: the project folder (default: .)")
     parser.add_argument("--dry-run", action="store_true", help="setup: show what would be written, write nothing")
     parser.add_argument("--axi", action="store_true", help="AXI output even at a terminal")
     parser.add_argument("--json", action="store_true", help="the AXI result as JSON")
@@ -90,15 +89,16 @@ def look(folder: Path) -> dict:
     found = {"kind": "empty folder", "counts": counts}
     if not entries:
         return found
-    if common.is_show_folder(folder) and (any(_is_episode(v) for v in videos) or any(SEASON_DIR_RE.match(d.name) for d in dirs)):
+    seasons = any(SEASON_DIR_RE.match(d.name) or d.name.lower() == "specials" for d in dirs)
+    if common.is_show_folder(folder) and (seasons or any(_is_episode(v) for v in videos)):
         found["kind"] = "one show"
         return found
-    if videos and all(EXTRAS_NAMES.match(d.name) for d in dirs) and not any(_is_episode(v) for v in videos):
-        found["kind"] = "one movie"
+    if 0 < len(videos) <= 3 and all(EXTRAS_NAMES.match(d.name) for d in dirs) and not any(_is_episode(v) for v in videos):
+        found["kind"] = "one movie"  # the movie, maybe its parts or another edition, and extras folders
         return found
     releases = [n for n in [*videos, *(d.name for d in dirs)] if parse_folder_name(n).release_style or _is_episode(n)]
-    if releases and len(releases) * 3 >= len(dirs) + len(videos):
-        found["kind"] = "downloads"
+    if (releases and len(releases) * 3 >= len(dirs) + len(videos)) or len(videos) > 3:
+        found["kind"] = "downloads"  # release names, or loose videos that need a folder each
         counts["releases"] = len(releases)
         return found
     sample = dirs[:SAMPLE]
@@ -197,19 +197,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command != "setup":
-        used = [f for f, on in (("--target", args.target != "claude"), ("--path", args.path != "."), ("--dry-run", args.dry_run)) if on]
+        used = [f for f, given in (("--target", args.target is not None), ("--path", args.project is not None), ("--dry-run", args.dry_run)) if given]
         if used:
             parser.error(f"{used[0]} only goes with setup: `{PROG} setup {used[0]} ...`")
         return home_view(args)
     try:
-        targets = setup.parse_targets(args.target)
+        targets = setup.parse_targets("claude" if args.target is None else args.target)
     except ValueError as err:
         parser.error(str(err))
     try:
-        result = setup.run_setup(args.path, targets, args.dry_run, skill_text())
+        result = setup.run_setup(args.project or ".", targets, args.dry_run, skill_text())
     except setup.SetupError as err:
-        code = common.EXIT_USAGE if "is not a folder" in str(err) else common.EXIT_ERROR
-        return common.fail(args, PROG, code, str(err))
+        return common.fail(args, PROG, err.code, str(err))
     except OSError as err:
         return common.fail(args, PROG, common.EXIT_ERROR, f"cannot write: {err.strerror or err}")
     common.emit(args, result, setup.human_lines(result))
