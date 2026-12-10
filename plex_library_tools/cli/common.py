@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import shlex
+import shutil
 import sys
 from pathlib import Path
 from typing import Iterable, List, Optional
@@ -166,7 +167,7 @@ def base_parser(prog: str, description: str, path_help: str, examples: Iterable[
     parser = ToolParser(
         prog=prog,
         description=description,
-        epilog="examples:\n" + "\n".join(lines) + "\n\nExit codes: 0 done, 1 error, 2 usage error, 3 done but some folders need you.",
+        epilog="Exit codes: 0 done, 1 error, 2 usage error, 3 done but some folders need you.\n\nexamples:\n" + "\n".join(lines),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("path", nargs="?", default=None, help=path_help)
@@ -246,7 +247,7 @@ def override_command(args, prog: str) -> Optional[int]:
             data = {"folder": folder, "name": target, "action": "unchanged" if unchanged else "set"}
             if not has_year(target):
                 data["year"] = "from the databases"
-            emit(args, {"override": data}, [f"override set: {folder} -> {target}" + ("" if has_year(target) else " (year from the databases)")])
+            emit(args, {"override": data}, [f"override {data['action']}: {folder} -> {target}" + ("" if has_year(target) else " (year from the databases)")])
         elif args.get_override:
             name = args.get_override
             target = store.get(name)
@@ -446,8 +447,12 @@ def axi_result(args, prog: str, root: Path, decisions: List[Decision], noun: str
 
 
 def executable() -> str:
-    """The path of the running tool, with the home folder as ~."""
-    path = str(Path(sys.argv[0]).resolve()) if sys.argv and sys.argv[0] else sys.executable
+    """The path of the running tool, with the home folder as ~. A bare name (a tool started through PATH with
+    argv[0] set to its name) is looked up on PATH, not taken as a file in the current folder."""
+    name = sys.argv[0] if sys.argv and sys.argv[0] else ""
+    if name and os.sep not in name:
+        name = shutil.which(name) or name
+    path = str(Path(name).resolve()) if name and os.sep in name else str(Path(sys.executable).resolve())
     home = str(Path.home())
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
