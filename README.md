@@ -430,13 +430,13 @@ help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 ch
 
 ## Performance
 
-TOON output is smaller than the same result as JSON, and every run is quick. Measured with plex-library-tools 0.7.0 on a made-up library of 100 items per command (empty files, no network), by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
+TOON output is smaller than the same result as JSON. Measured with plex-library-tools 0.7.0 on a made-up library (empty files, no network, no ffprobe) by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). The byte counts are the same on every machine, and a test checks the committed ones against a fresh run.
 
-- TOON (`--axi`) against JSON (`--json`), every row: about 37% fewer bytes in all, from 13% (the home view) to 45% (`plex_make_movie_years`).
-- One run, Python start-up included: under 0.15 seconds for each tool on 100 items.
+- TOON (`--axi`) against JSON (`--json`), every row: 38.2% fewer bytes over all eight measured commands, from 14.7% (the home view) to 47.3% (`plex_reduce_duplicates`).
+- One run on that library, Python start-up included, took under 0.2 seconds for each command on the machine in the table.
 - `--version` from a `.pyz` answers before the tool's code loads.
 
-The show tools (`plex_correct_tv_dirs`, `plex_correct_anime_dirs`) are not in the benchmark: their time is the database lookups, which are cached for 7 days.
+The show tools (`plex_correct_tv_dirs`, `plex_correct_anime_dirs`) are not in the benchmark: their time and output are the database lookups, which need the network (and are cached for 7 days).
 
 ## How it works
 
