@@ -1,0 +1,153 @@
+import pytest
+
+from plex_library_tools.seasons import apply_moves, plan_show
+
+
+def moved(decision):
+    return {m["from"]: m["to"] for m in decision.moves}
+
+
+def test_a_release_tree_goes_into_season_folders(make_show):
+    show = make_show("Copper Creek", [
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E01.1080p.mkv",
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E02.1080p.mkv",
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E01.1080p-sample.mkv",
+        "Copper.Creek.S01.1080p-GRP/Sample/sample.mkv",
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E01.1080p.en.srt",
+        "Copper.Creek.S01.1080p-GRP/Subs/Copper.Creek.S01E02.1080p/2_English.srt",
+        "Copper.Creek.S01.1080p-GRP/release.nfo",
+        "Copper.Creek.S02E01.mkv",
+    ])
+    decision = plan_show(show)
+    assert decision.status == "move", decision.reason
+    assert moved(decision) == {
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E01.1080p.mkv": "Season 1/Copper.Creek.S01E01.1080p.mkv",
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E02.1080p.mkv": "Season 1/Copper.Creek.S01E02.1080p.mkv",
+        "Copper.Creek.S01.1080p-GRP/Copper.Creek.S01E01.1080p.en.srt": "Season 1/Copper.Creek.S01E01.1080p.en.srt",
+        "Copper.Creek.S01.1080p-GRP/Subs/Copper.Creek.S01E02.1080p/2_English.srt": "Season 1/Copper.Creek.S01E02.1080p.2_English.srt",
+        "Copper.Creek.S02E01.mkv": "Season 2/Copper.Creek.S02E01.mkv",
+    }
+    assert decision.reason == "5 files into Season 1-2 (2 subtitles)"
+
+
+def test_existing_season_folders_are_used_and_files_in_them_stay(make_show):
+    show = make_show("Show", ["Season 01/Show.S01E01.mkv", "Show.S01E02.mkv", "Specials/Show.S00E01.mkv", "Show.S00E02.mkv"])
+    assert moved(plan_show(show)) == {"Show.S01E02.mkv": "Season 01/Show.S01E02.mkv", "Show.S00E02.mkv": "Specials/Show.S00E02.mkv"}
+
+
+def test_a_sorted_show_is_ok(make_show):
+    decision = plan_show(make_show("Show", ["Season 1/Show.S01E01.mkv", "Season 2/Show - 2x01.mkv"]))
+    assert decision.status == "ok" and decision.moves == []
+
+
+def test_files_without_a_season_stay_and_are_listed(make_show):
+    decision = plan_show(make_show("Show", ["Show.S01E01.mkv", "Show - 05.mkv", "Show.en.srt"]))
+    assert moved(decision) == {"Show.S01E01.mkv": "Season 1/Show.S01E01.mkv"}
+    assert {s["file"] for s in decision.skipped} == {"Show - 05.mkv", "Show.en.srt"}
+
+
+def test_videos_with_no_season_and_nothing_to_move_need_you(make_show):
+    decision = plan_show(make_show("Show", ["Show - 05.mkv", "Show - 06.mkv"]))
+    assert decision.status == "needs_you" and decision.reason == "2 videos have no season number; they stay where they are"
+
+
+def test_an_episode_in_the_wrong_season_folder_moves(make_show):
+    decision = plan_show(make_show("Show", ["Season 1/Show.S01E01.mkv", "Season 1/Show.S02E01.mkv"]))
+    assert moved(decision) == {"Season 1/Show.S02E01.mkv": "Season 2/Show.S02E01.mkv"}
+
+
+def test_a_subtitle_with_its_own_season_goes_there(make_show):
+    decision = plan_show(make_show("Show", ["Show.S01E01.mkv", "subs/Show.S03E01.en.srt"]))
+    assert moved(decision)["subs/Show.S03E01.en.srt"] == "Season 3/Show.S03E01.en.srt"
+
+
+def test_an_unreadable_subfolder_is_an_error_not_a_quiet_ok(make_show, monkeypatch):
+    import os
+
+    show = make_show("Show", ["Season 1/Show.S01E01.mkv", "locked/Show.S01E02.mkv"])
+    real = os.walk
+
+    def walk(top, onerror=None, **kw):
+        for item in real(top, onerror=onerror, **kw):
+            yield item
+        if onerror:
+            onerror(PermissionError(13, "Permission denied", str(show / "locked")))
+
+    monkeypatch.setattr(os, "walk", walk)
+    with pytest.raises(OSError):
+        plan_show(show)
+
+
+def test_moves_are_relative_to_the_given_base(make_show):
+    show = make_show("Show", ["Show.S01E01.mkv"])
+    decision = plan_show(show, base=show.parent)
+    assert decision.moves == [{"from": "Show/Show.S01E01.mkv", "to": "Show/Season 1/Show.S01E01.mkv"}]
+    apply_moves(decision, show.parent)
+    assert (show / "Season 1" / "Show.S01E01.mkv").is_file()
+
+
+@pytest.mark.parametrize("files", [
+    ["Show.S01.rar", "Show.S01.r00", "Show.S01.r01", "Show.S01.nfo"],
+    ["Show.S01.part1.rar", "Show.S01.part2.rar"],
+    ["Show.S01.zip"],
+    ["Show.S01.7z", "Show.S01E01-sample.mkv"],  # a sample is not a video
+])
+def test_a_folder_with_archives_and_no_video_is_flagged(make_show, files):
+    decision = plan_show(make_show("Show", files))
+    assert decision.status == "archives" and "extract" in decision.reason and decision.moves == []
+
+
+def test_archives_next_to_videos_are_noted(make_show):
+    decision = plan_show(make_show("Show", ["Show.S01E01.mkv", "extras.rar"]))
+    assert decision.status == "move" and "archives" in decision.reason
+
+
+def test_a_clash_needs_you_and_nothing_moves(make_show):
+    show = make_show("Show", ["Season 1/Show.S01E01.mkv", "Show.S01E01.mkv", "Show.S01E02.mkv"])
+    decision = plan_show(show)
+    assert decision.status == "needs_you" and decision.moves == []
+    assert "Season 1/Show.S01E01.mkv already exists" in decision.reason
+
+
+def test_two_files_with_the_same_name_need_you(make_show):
+    decision = plan_show(make_show("Show", ["a/Show.S01E01.mkv", "b/Show.S01E01.mkv"]))
+    assert decision.status == "needs_you" and "two files" in decision.reason
+
+
+def test_moves_are_made_and_a_second_plan_is_ok(make_show):
+    show = make_show("Show", ["Show.S01.GRP/Show.S01E01.mkv", "Show.S01.GRP/Show.S01E01.en.srt", "Show.S02E01.mkv"])
+    apply_moves(plan_show(show))
+    assert (show / "Season 1" / "Show.S01E01.mkv").is_file() and (show / "Season 1" / "Show.S01E01.en.srt").is_file()
+    assert (show / "Season 2" / "Show.S02E01.mkv").is_file()
+    assert (show / "Show.S01.GRP").is_dir()  # nothing is deleted
+    assert plan_show(show).status == "ok"
+
+
+def test_a_target_that_appears_before_the_move_is_never_written_over(make_show):
+    show = make_show("Show", ["Show.S01E01.mkv", "Show.S01E02.mkv"])
+    decision = plan_show(show)
+    (show / "Season 1").mkdir()
+    (show / "Season 1" / "Show.S01E02.mkv").write_text("keep")
+    with pytest.raises(OSError) as err:
+        apply_moves(decision)
+    assert "1 of 2 files were moved" in str(err.value)
+    assert (show / "Season 1" / "Show.S01E02.mkv").read_text() == "keep" and (show / "Show.S01E02.mkv").exists()
+
+
+def test_the_move_itself_never_replaces_a_file(make_show, monkeypatch):
+    import os
+
+    from plex_library_tools import seasons
+
+    show = make_show("Show", ["Show.S01E01.mkv"])
+    decision = plan_show(show)
+    real_link = os.link
+
+    def racing_link(src, dst):  # another program writes the target between the check and the move
+        open(dst, "w").write("keep")
+        return real_link(src, dst)
+
+    monkeypatch.setattr(seasons.os, "link", racing_link)
+    with pytest.raises(OSError):
+        apply_moves(decision)
+    assert (show / "Season 1" / "Show.S01E01.mkv").read_text() == "keep" and (show / "Show.S01E01.mkv").exists()

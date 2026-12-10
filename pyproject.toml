@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plex-library-tools"
+version = "0.6.0"
+description = "A growing collection of CLIs that make Plex library folder maintenance simple."
+readme = "README.md"
+license = "MIT"
+authors = [{name = "Sam Estrin"}]
+requires-python = ">=3.9"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "pytest-cov", "ruff"]
+
+[project.urls]
+Repository = "https://github.com/samestrin/plex-library-tools"
+
+[project.scripts]
+plex_correct_tv_dirs = "plex_library_tools.cli.tv:main"
+plex_correct_anime_dirs = "plex_library_tools.cli.anime:main"
+plex_correct_dirs = "plex_library_tools.cli.correct_dirs:main"
+plex_make_seasons = "plex_library_tools.cli.make_seasons:main_one"
+plex_make_all_seasons = "plex_library_tools.cli.make_seasons:main_all"
+plex_make_shows = "plex_library_tools.cli.make_shows:main"
+plex_make_movie_years = "plex_library_tools.cli.make_movie_years:main"
+plex_make_movie_extras = "plex_library_tools.cli.make_movie_extras:main"
+plex_reduce_duplicates = "plex_library_tools.cli.reduce_duplicates:main"
+
+[tool.setuptools.packages.find]
+include = ["plex_library_tools*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["plex_library_tools"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+precision = 2
+show_missing = true
+
+[tool.ruff]
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

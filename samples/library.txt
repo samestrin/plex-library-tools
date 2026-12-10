@@ -1,0 +1,77 @@
+# A sample library: TV shows from the 1950s and 1960s (and their remakes), a 1917 anime short film, made-up
+# shows, empty files, and the right answer for each folder. No title here comes from anyone's own library.
+#
+# Build it:  uv run python scripts/sample_library.py build /tmp/plt-sample
+# Run it:    plex_correct_tv_dirs /tmp/plt-sample/TV --report tv.json
+#            plex_correct_anime_dirs /tmp/plt-sample/Anime --report anime.json
+# Check it:  uv run python scripts/sample_library.py check tv.json
+#
+# Format: [TV] or [Anime] starts a library; "## Name" starts a show folder;
+# "expect:" is the right folder name, or "needs you" when the evidence can't tell;
+# "why:" says what decides it. Every other line is a file. {01..13} is a range
+# that keeps its zeros. The answers come from TVDB, TMDB and AniList and may
+# change when those databases do.
+
+[TV]
+
+## Flash Gordon
+expect: Flash Gordon (1954)
+why: a remake; 39 episodes in season 1 rule out the 1979, 1996 and 2007 shows
+Season 1/Flash Gordon - S01E{01..39}.mkv
+
+## Flash.Gordon.S01.1080p.WEB
+expect: needs you
+why: three episodes of season 1 fit both the 1954 and the 1996 show
+Flash.Gordon.S01E{01..03}.1080p.WEB.mkv
+
+## Bonanza
+expect: Bonanza (1959)
+why: season 14 on disk
+Season 14/Bonanza - S14E01.mkv
+
+## The Cisco Kid (1950)
+expect: The Cisco Kid (1950)
+why: a folder that already has a year is left alone
+Season 1/The Cisco Kid - S01E01.mkv
+
+## Rocky.Jones.Space.Ranger.S01.1080p
+expect: Rocky Jones, Space Ranger (1954)
+why: a release-style folder name; the database title has a comma
+Rocky.Jones.Space.Ranger.S01E{01..39}.1080p.mkv
+
+## The Beverly Hillbillies
+expect: The Beverly Hillbillies (1962)
+why: season 9 on disk
+Season 9/The Beverly Hillbillies - S09E01.mkv
+
+## The Lucy Show
+expect: The Lucy Show (1962)
+why: season 6 on disk
+Season 6/The Lucy Show - S06E01.mkv
+
+## The Andy Griffith Show
+expect: The Andy Griffith Show (1960)
+why: 1x01 names; season 1 is full
+The Andy Griffith Show - 1x{01..32}.mkv
+
+## Petticoat Junction
+expect: Petticoat Junction (1963)
+why: season 7 on disk
+Season 7/Petticoat Junction - S07E01.mkv
+
+## Qwzx Imaginary Show
+expect: needs you
+why: no database has this title
+Season 1/Qwzx Imaginary Show - S01E{01..03}.mkv
+
+[Anime]
+
+## Namakura Gatana
+expect: needs you
+why: a 1917 short film, not a show; the only close AniList title is a different, newer work
+Namakura Gatana.mkv
+
+## Mahou Shoujo Qwzx Imaginary
+expect: needs you
+why: no database has this title
+Mahou Shoujo Qwzx Imaginary - {01..12}.mkv

@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Test
+        run: |
+          uv sync --locked --python 3.9
+          uv run pytest -q
+      - name: Build the single-file tools
+        run: uv run python scripts/build_zipapp.py --out dist
+      - name: Check each tool starts
+        run: for f in dist/*.pyz; do uv run python -I "$f" --version; done
+      - name: Publish the release
+        # The GitHub REST API with curl and jq: one release, then each file as an asset.
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd dist && sha256sum *.pyz > checksums.txt
+          auth="Authorization: Bearer $TOKEN"
+          body=$(jq -n --arg tag "$GITHUB_REF_NAME" '{tag_name: $tag, name: $tag, body: "See CHANGELOG.md."}')
+          id=$(curl -fsS -X POST -H "$auth" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases" -d "$body" | jq -r .id)
+          for f in *.pyz checksums.txt; do
+            curl -fsS -X POST -H "$auth" -H "Content-Type: application/octet-stream" --data-binary "@$f" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$f" > /dev/null
+            echo "uploaded $f"
+          done
