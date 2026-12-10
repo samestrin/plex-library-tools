@@ -45,7 +45,7 @@ def build_parser():
         f"  {PROG} setup                             # add the home view to Claude Code sessions here\n"
         f"  {PROG} setup --target claude,codex,opencode --dry-run"
     )
-    parser = common.ToolParser(prog=PROG, description=DESCRIPTION, epilog="examples:\n" + examples + "\n\nExit codes: 0 done, 1 error, 2 usage error.",
+    parser = common.ToolParser(prog=PROG, description=DESCRIPTION, epilog="Exit codes: 0 done, 1 error, 2 usage error.\n\nexamples:\n" + examples,
                                formatter_class=common.argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", nargs="?", choices=("setup",), help="setup: register the home view as a session hook for agents")
     parser.add_argument("--target", default="claude", metavar="LIST",
