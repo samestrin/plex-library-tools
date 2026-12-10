@@ -25,7 +25,7 @@ AXI output never asks a question: `--execute` needs `-y`. `--verbose` and `--no-
 
 ```text
 tool: plex_make_movie_years
-version: 0.7.0
+version: 0.7.1
 path: /mnt/media/Movies
 dry_run: true
 counts:
@@ -68,7 +68,7 @@ The override commands of `plex_correct_tv_dirs` and `plex_correct_anime_dirs` an
 ```text
 bin: ~/.local/bin/plex-library-tools
 description: "Command-line tools for large Plex libraries: ..."
-version: 0.7.0
+version: 0.7.1
 folder: /mnt/media/TV
 looks_like: tv library
 counts:

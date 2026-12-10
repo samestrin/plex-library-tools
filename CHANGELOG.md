@@ -4,6 +4,8 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-10
+
 ### Changed
 
 - The home view of each tool (a dry run with no folder named) always ends with next steps, exits 0 when folders need you (they are still counted; a run on a named folder keeps exit 3), and for a show tool with no database key lists the show folders it would check and how to add a key, exit 0 (a named folder with no key is still exit 1). Found with the `axi-axi` validator, which now passes every check it runs on all ten commands (it skips three that do not apply).
@@ -129,6 +131,7 @@ Releases before 0.6.0 were made in a private repository and are not published; t
 - A local SQLite cache (`~/.cache/plex-library-tools/cache.db`): searches for 7 days, empty searches for 1 day, details for 30 days; expired entries are removed, and an episode list that could not be read to the end is never cached or trusted.
 - Keys are read from the command line, the environment, `./.env`, `~/.config/plex-library-tools/.env`, then `~/.media-library-tools/.env` (the old tools' file). Quoted values and ` # comments` after a value are understood.
 
-[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/samestrin/plex-library-tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/samestrin/plex-library-tools/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/samestrin/plex-library-tools/releases/tag/v0.6.0
