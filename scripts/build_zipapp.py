@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = {
+    "plex-library-tools": "plex_library_tools.cli.home",
     "plex_correct_tv_dirs": "plex_library_tools.cli.tv",
     "plex_correct_anime_dirs": "plex_library_tools.cli.anime",
     "plex_correct_dirs": "plex_library_tools.cli.correct_dirs",

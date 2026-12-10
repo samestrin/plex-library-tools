@@ -87,3 +87,10 @@ def test_the_version_fast_path_prints_the_bare_version_without_loading_the_tool(
         assert (done.returncode, done.stdout) == (0, f"{__version__}\n"), done.stderr
     done = subprocess.run([sys.executable, "-I", "-c", probe, str(tmp_path / "plex_reduce_duplicates.pyz")], capture_output=True, text=True, env=env)
     assert done.stdout.splitlines()[-1] == "['plex_library_tools']", done.stdout + done.stderr  # nothing but the leaf module
+
+
+def test_the_home_command_is_built_too(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_zipapp.py"), "--out", str(tmp_path)], check=True)
+    env = dict(os.environ, HOME=str(tmp_path), PLT_OUTPUT="axi")
+    done = subprocess.run([sys.executable, "-I", str(tmp_path / "plex-library-tools.pyz")], capture_output=True, text=True, cwd=tmp_path, env=env)
+    assert done.returncode == 0 and done.stdout.startswith("bin: ") and "looks_like:" in done.stdout, done.stderr

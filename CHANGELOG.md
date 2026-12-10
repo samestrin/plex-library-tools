@@ -6,6 +6,7 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ### Added
 
+- `plex-library-tools`: the home view of the current folder (AXI principles 7, 8 and 10): the tool's path and description, what the folder looks like (a TV or movie library, downloads, one show or movie), its counts from at most 50 folders, the nine tools, and the tools to run next. `plex-library-tools setup [--target claude,codex,opencode] [--dry-run] [--path DIR]` registers it as a session hook for Claude Code (with the skill), Codex (with `[features] hooks = true`) and OpenCode (a plugin), writing only inside the project folder, keeping other settings, repairing a moved file, and changing nothing on a second run. The skill file is generated from the same source, and a test keeps the committed copy equal to it. A tenth `.pyz`, `plex-library-tools.pyz`.
 - AXI: `--fields LIST` adds row fields (`path`, `decided_by`, `score`, `margin`, `chosen`, `moves`, `skipped`). A reason over 200 characters ends `... (truncated, N chars total)`, and `--full` now also shows every reason whole. A run with no folder named starts with `bin` and `description` (the home view). Every `--help` ends with examples.
 
 ### Changed
