@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..models import Decision
-from ..seasons import apply_moves, plan_show
+from ..seasons import apply_seasons, plan_show
 from . import common, runner
 
 PROG_ONE = "plex_make_seasons"
@@ -14,7 +14,7 @@ PROG_ALL = "plex_make_all_seasons"
 DESCRIPTION = (
     "Move each episode into its season folder (Season 1, or the Season 01 or Specials folder the show already has), "
     "with its subtitles. Samples stay where they are, a folder with archives and no video is flagged, and nothing "
-    "is written over or deleted. Without --execute, nothing is changed."
+    "is written over or deleted; a release folder the moves leave empty is removed. Without --execute, nothing is changed."
 )
 PATH_HELP = {
     PROG_ONE: "one show folder (default: .)",
@@ -46,7 +46,7 @@ def _main(prog: str, argv: Optional[List[str]], library: bool) -> int:
         shows = sorted((c for c in root.iterdir() if c.is_dir() and not c.name.startswith(".")), key=lambda p: p.name.lower()) if library else [root]
         return _plan(shows, root)
 
-    return runner.run_plans(args, prog, root, plan, lambda d: apply_moves(d, root), "Move files in {n} folder(s)?", "folders")
+    return runner.run_plans(args, prog, root, plan, lambda d: apply_seasons(d, root), "Move files in {n} folder(s)?", "folders")
 
 
 def main_one(argv: Optional[List[str]] = None) -> int:

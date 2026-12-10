@@ -123,3 +123,18 @@ def test_a_failed_move_leaves_no_empty_folder(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         move_into_folder(decision)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["Movie.2020.1080p.mkv"]
+
+
+@pytest.mark.parametrize(
+    "raw,clean",
+    [
+        ("Movie.Name.2020.1080p.BluRay.x264-GRP", "Movie Name (2020)"),
+        ("The.Lattice.1999.[4K].[BluRay]", "The Lattice (1999)"),
+        ("Ashfall.S05.1080p.WEB-DL", "Ashfall S05"),
+        ("Movie Name (2020) [1080p] [YTS.MX]", "Movie Name (2020)"),
+        ("Movie Name (2020) [1080p]", "Movie Name (2020)"),
+        ("Saltmere (2021)", "Saltmere (2021)"),
+    ],
+)
+def test_names_without_the_resolution(raw, clean):
+    assert clean_name(raw, resolution=False) == clean

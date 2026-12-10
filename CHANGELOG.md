@@ -4,6 +4,14 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- `plex_correct_dirs --no-resolution` (or `PLT_DIRS_RESOLUTION=no`): leave the resolution out of the clean name (`Movie Name (2020)`), and take a bracketed one off a name that is otherwise clean. `--resolution` turns it back on for one run. The default is unchanged (`Movie Name (2020) [1080p]`). A bad value is a usage error (exit 2).
+
+### Fixed
+
+- `plex_make_seasons` and `plex_make_all_seasons` remove the release folders their moves leave empty (`Show.S01.1080p/` and its empty `Subs/`). They were left behind as empty folders inside the show. A folder with anything left in it stays, and the show folder is never removed. `plex_make_movie_extras` uses the same code to remove its emptied extras folders.
+
 ## [0.7.1] - 2026-12-10
 
 ### Changed
