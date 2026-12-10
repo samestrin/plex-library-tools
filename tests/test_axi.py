@@ -162,14 +162,14 @@ def test_abbreviated_flags_are_refused(run, movies, argv):
     assert code == 2 and "code: usage" in out and argv[0] in out
 
 
-def test_a_closed_stdout_counts_as_not_a_terminal(run, movies, monkeypatch):
-    monkeypatch.delenv("PLT_OUTPUT")
+def test_a_closed_stdout_counts_as_not_a_terminal(monkeypatch):
+    class Closed:
+        def isatty(self):
+            raise ValueError("I/O operation on closed file")
 
-    def closed():
-        raise ValueError("I/O operation on closed file")
-
-    monkeypatch.setattr(runner.common.sys.stdout, "isatty", closed, raising=False)
-    assert run(movies)[1].startswith("tool: plex_make_movie_years\n")
+    monkeypatch.setenv("PLT_OUTPUT", "auto")
+    monkeypatch.setattr(runner.common.sys, "stdout", Closed())
+    assert runner.common.wants_axi([]) is True  # checked on its own: newer argparse reads stdout itself
 
 
 def test_min_reports_an_error_on_stdout(run, movies, tmp_path_factory):
