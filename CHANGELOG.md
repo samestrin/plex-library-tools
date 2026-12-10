@@ -4,6 +4,10 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The home view of each tool (a dry run with no folder named) always ends with next steps, exits 0 when folders need you (they are still counted; a run on a named folder keeps exit 3), and for a show tool with no database key lists the show folders it would check and how to add a key, exit 0 (a named folder with no key is still exit 1). Found with the `axi-axi` validator, which now passes on all ten commands.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

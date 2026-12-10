@@ -318,3 +318,11 @@ def test_a_show_tool_without_a_key_shows_the_folder_and_how_to_add_a_key(run, tm
     assert data["help"][0].startswith("Set TMDB_READ_ACCESS_TOKEN or TVDB_API_KEY")
     code, out, _ = run(tmp_path, "--axi", tool=tv)  # a named folder is real work: no key is an error
     assert code == 1 and "code: error" in out
+
+
+def test_the_home_view_exits_0_when_folders_need_you(run, movies, monkeypatch):
+    monkeypatch.chdir(movies)
+    code, out, _ = run("--json")
+    assert code == 0 and json.loads(out)["counts"]["needs_you"] == 1  # orientation: still counted, not an exit code
+    assert run(movies, "--json")[0] == 3  # a run on a named folder keeps exit 3 for scripts
+    assert run("--json", "--execute", "-y")[0] == 3  # making changes is real work, even with no folder named
