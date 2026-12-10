@@ -231,14 +231,26 @@ def test_an_unknown_field_is_a_usage_error_listing_the_fields(run, movies):
 
 
 def test_the_home_view_names_the_tool_when_no_path_is_given(run, movies, monkeypatch):
+    import os
+
+    fake = os.path.join(os.environ["HOME"], "bin", "plex_make_movie_years")
+    monkeypatch.setattr(runner.common.sys, "argv", [fake])
     monkeypatch.chdir(movies)
     data = json.loads(run("--json")[1])
-    assert data["bin"].endswith(("plex_make_movie_years", "pytest", "py")) or data["bin"]
+    assert data["bin"] == "~/bin/plex_make_movie_years"
     assert data["description"].startswith("Move each movie folder into a folder named after its year")
     assert "bin" not in json.loads(run(movies, "--json")[1])  # a run on a named folder is not the home view
 
 
-def test_overrides_are_idempotent(run):
+def test_bin_finds_a_bare_program_name_on_path(monkeypatch, tmp_path):
+    tool = tmp_path / "plex_make_movie_years"
+    tool.write_text("")
+    monkeypatch.setattr(runner.common.sys, "argv", ["plex_make_movie_years"])
+    monkeypatch.setattr(runner.common.shutil, "which", lambda name: str(tool))
+    assert runner.common.executable() == str(tool.resolve())
+
+
+def test_overrides_are_idempotent(run, monkeypatch):
     code, out, _ = run("--axi", "--delete-override", "Missing", tool=tv)
     assert code == 0 and out == encode({"override": {"folder": "Missing", "action": "none", "note": "no override to remove (no-op)"}}) + "\n"
     code, out, _ = run("--axi", "--get-override", "Missing", tool=tv)
@@ -247,13 +259,33 @@ def test_overrides_are_idempotent(run):
     run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
     code, out, _ = run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
     assert code == 0 and "action: unchanged" in out
+    monkeypatch.setenv("PLT_OUTPUT", "human")
+    assert run("--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)[1] == "override unchanged: Qwzx Show -> Qwzx Show (2001)\n"
 
 
 @pytest.mark.parametrize("tool_name", ["make_movie_years", "make_movie_extras", "correct_dirs", "make_shows", "reduce_duplicates", "tv", "anime"])
-def test_every_help_has_examples(tool_name, capsys):
+def test_every_help_ends_with_its_own_examples(tool_name):
     import importlib
 
     module = importlib.import_module(f"plex_library_tools.cli.{tool_name}")
     parser = module.build_parser() if tool_name != "tv" else module.common.build_parser(module.PROG, module.DESCRIPTION)
-    text = parser.format_help()
-    assert "examples:" in text and text.count(module.PROG + " ") >= 3
+    examples = parser.format_help().rstrip().split("examples:\n")[1].splitlines()
+    assert len(examples) >= 3 and all(line.startswith(f"  {module.PROG} ") for line in examples)  # examples come last
+    assert any("--execute -y" not in line and " . " not in line for line in examples)  # at least one of the tool's own
+
+
+@pytest.mark.parametrize("field", runner.common.FIELDS)
+def test_every_field_is_a_decision_field(run, movies, field):
+    from dataclasses import fields as dataclass_fields
+
+    from plex_library_tools.models import Decision
+
+    assert field in {f.name for f in dataclass_fields(Decision)}
+    data = json.loads(run(movies, "--json", f"--fields={field}")[1])
+    assert field in data["folders"][0]
+
+
+@pytest.mark.parametrize("value", ["", " , "])
+def test_empty_fields_is_a_usage_error(run, movies, value):
+    code, out, _ = run(movies, "--fields", value)
+    assert code == 2 and "--fields" in out
