@@ -112,3 +112,34 @@ def test_the_skill_names_every_tool():
     text = home.skill_text()
     assert text.startswith("---\nname: plex-library-tools\ndescription: ")
     assert all(f"`{name}" in text for name, _ in home.TOOLS)
+
+
+def test_counts_name_what_was_read(run, tmp_path):
+    data = view(run, tree(tmp_path, "Show A (2001)/Season 1/a - S01E01.mkv", "Show B/Season 1/b - S01E01.mkv",
+                          "Movie C (1999)/c.mkv"))
+    assert data["counts"] == {"folders": 3, "videos": 0, "shows": 2, "movies": 1, "with_year": 2}
+
+
+def test_a_show_with_only_specials_is_one_show(run, tmp_path):
+    assert view(run, tree(tmp_path, "Specials/Show - S00E01.mkv"))["looks_like"] == "one show"
+
+
+def test_many_loose_movie_files_are_downloads_not_one_movie(run, tmp_path):
+    data = view(run, tree(tmp_path, *[f"Movie {c} (2001).mkv" for c in "ABCDE"]))
+    assert data["looks_like"] == "downloads" and data["help"][0].startswith("Run `plex_correct_dirs ")
+
+
+def test_an_unreadable_folder_is_an_error(run, tmp_path, monkeypatch):
+    def refuse(path):
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(home.os, "scandir", refuse)
+    monkeypatch.chdir(tmp_path)
+    code, out, _ = run()
+    assert code == 1 and "code: error" in out and "Permission denied" in out
+
+
+@pytest.mark.parametrize("argv", [["--target", "claude"], ["--path", "."], ["--dry-run"]])
+def test_setup_flags_without_setup_are_usage_errors(run, tmp_path, argv):
+    code, out, _ = run(*argv, cwd=tmp_path)
+    assert code == 2 and "only goes with setup" in out

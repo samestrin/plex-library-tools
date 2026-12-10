@@ -161,12 +161,85 @@ def test_a_symlink_out_of_the_project_is_refused(run, project, tmp_path_factory)
 
 
 @pytest.mark.parametrize("argv", [["--target", "vim"], ["--target", ""], ["--path", "/no/such/folder"]])
-def test_bad_values_are_errors(run, project, argv):
+def test_bad_values_are_usage_errors(run, project, argv):
     code, out, _ = run(*argv)
-    assert code in (1, 2) and out.startswith("error:")
+    assert code == 2 and out.startswith("error:\n  code: usage")
 
 
 def test_the_human_output(run, project, monkeypatch):
     monkeypatch.setenv("PLT_OUTPUT", "human")
     code, out, _ = run("--path", project)
     assert code == 0 and "wrote .claude/settings.json" in out and out.rstrip().endswith(f"set up plex-library-tools in {project}")
+
+
+def test_a_user_hook_that_mentions_the_tool_is_left_alone(run, project):
+    settings = project / ".claude/settings.json"
+    settings.parent.mkdir()
+    mine = [{"hooks": [{"type": "command", "command": "notify /opt/plex-library-tools"}]},
+            {"hooks": [{"type": "command", "command": "plex-library-tools --json"}]}]
+    settings.write_text(json.dumps({"hooks": {"SessionStart": mine}}))
+    run("--path", project)
+    assert session_commands(read(settings)) == ["notify /opt/plex-library-tools", "plex-library-tools --json", "plex-library-tools"]
+
+
+def test_python_running_the_pyz_is_a_setup_hook():
+    assert setup.is_setup_hook("/usr/bin/python3 /opt/plex-library-tools.pyz")
+    assert setup.is_setup_hook("/opt/bin/plex-library-tools")
+    assert not setup.is_setup_hook("notify /opt/plex-library-tools")
+    assert not setup.is_setup_hook("/opt/bin/other-tool")
+
+
+def test_setup_refuses_to_hook_a_file_that_is_not_the_tool(run, project, monkeypatch, tmp_path):
+    module = tmp_path / "home.py"
+    module.write_text("")
+    monkeypatch.setattr(setup, "running_executable", lambda: str(module))
+    monkeypatch.setattr(setup.shutil, "which", lambda name: None)
+    code, out, _ = run("--path", project)
+    assert code == 1 and "plex-library-tools" in out and not (project / ".claude").exists()
+
+
+def test_codex_features_without_hooks_gets_the_key(run, project):
+    config = project / ".codex/config.toml"
+    config.parent.mkdir()
+    config.write_text("[features]\nother = 1\n\n[x]\ny = 2\n")
+    run("--path", project, "--target", "codex")
+    assert config.read_text() == "[features]\nhooks = true\nother = 1\n\n[x]\ny = 2\n"
+
+
+def test_codex_quoted_hooks_key_is_edited_not_doubled(run, project):
+    config = project / ".codex/config.toml"
+    config.parent.mkdir()
+    config.write_text('[features]\n"hooks" = false\n')
+    run("--path", project, "--target", "codex")
+    assert config.read_text() == '[features]\n"hooks" = true\n'
+
+
+def test_codex_features_outside_a_table_is_refused(run, project):
+    config = project / ".codex/config.toml"
+    config.parent.mkdir()
+    config.write_text("features.hooks = false\n")
+    code, out, _ = run("--path", project, "--target", "codex")
+    assert code == 1 and "add hooks = true to it by hand" in out and config.read_text() == "features.hooks = false\n"
+
+
+def test_codex_multi_line_strings_are_left_to_a_person_without_a_toml_parser(run, project, monkeypatch):
+    monkeypatch.setattr(setup, "tomllib", None)
+    config = project / ".codex/config.toml"
+    config.parent.mkdir()
+    config.write_text('x = """\n[features]\n"""\n')
+    code, out, _ = run("--path", project, "--target", "codex")
+    assert code == 1 and "by hand" in out
+
+
+def test_a_failed_write_leaves_the_old_file_whole(run, project, monkeypatch):
+    settings = project / ".claude/settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"model": "x"}')
+
+    def broken(src, dst):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(setup.os, "replace", broken)
+    code, out, _ = run("--path", project)
+    assert code == 1 and "No space left" in out
+    assert settings.read_text() == '{"model": "x"}' and not list(settings.parent.glob("*.tmp*"))
