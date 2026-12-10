@@ -1,6 +1,6 @@
 # plex-library-tools
 
-Command-line tools for large Plex libraries: they fix folder names by looking each show up in TVDB, TMDB and AniList (with an optional LLM to choose between close matches), sort episodes into season folders, set aside duplicate copies, and leave a folder alone when the answer is not clear.
+Command-line tools for large Plex libraries: fix folder names by looking each show up in TVDB, TMDB and AniList (with an optional LLM to choose between close matches), sort episodes into season folders, set aside duplicate copies, and leave a folder alone when the answer is not clear.
 
 [![CI](https://github.com/samestrin/plex-library-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/samestrin/plex-library-tools/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
