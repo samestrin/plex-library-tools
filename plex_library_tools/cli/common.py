@@ -441,6 +441,8 @@ def axi_result(args, prog: str, root: Path, decisions: List[Decision], noun: str
         steps.append(f"Run `{command(args, prog, '--full')}` to see every reason in full")
     if not decisions:
         steps.append(f"No {noun} found in {root}; run `{prog} <folder>` on the library folder")
+    if not steps and getattr(args, "home_view", False):  # the home view always says what to try next
+        steps += [f"Run `{prog} <folder>` on another library folder", f"Run `{prog} --help` for its flags and examples"]
     if steps:
         data["help"] = steps
     print(json.dumps(data, ensure_ascii=False) if args.json else toon.encode(data))
@@ -455,6 +457,29 @@ def executable() -> str:
     path = str(Path(name).resolve()) if name and os.sep in name else str(Path(sys.executable).resolve())
     home = str(Path.home())
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
+def no_key_view(args, prog: str, root: Path) -> int:
+    """The home view of a show tool with no database key: the folders it would check, and how to add a key.
+    It is orientation, not work, so it exits 0; a run on a named folder with no key is an error."""
+    from ..evidence.folder import parse_folder_name
+
+    if args.fields:
+        return fail(args, prog, EXIT_USAGE, "--fields needs a database key: without one there are no decisions to show",
+                    "Set TMDB_READ_ACCESS_TOKEN or TVDB_API_KEY, then run again")
+    folders = show_folders(root)
+    rows = [{"folder": f.name, "with_year": parse_folder_name(f.name).year is not None} for f in folders]
+    shown = rows if args.full else rows[:ROW_LIMIT]
+    data = {"bin": executable(), "description": (args.description or "").split(". ")[0].rstrip(".") + ".", "tool": prog,
+            "version": __version__, "path": str(root), "dry_run": True, "database": "none",
+            "counts": {"total": len(rows), "with_year": sum(r["with_year"] for r in rows)}, "folders": shown}
+    if len(shown) < len(rows):
+        data["shown"] = f"{len(shown)} of {len(rows)}"
+    data["help"] = ["Set TMDB_READ_ACCESS_TOKEN or TVDB_API_KEY in ~/.config/plex-library-tools/.env (or the environment)",
+                    f"Then run `{prog}` again to see which folders need a year or a better name"]
+    emit(args, data, [f"{prog}: no database key; {len(rows)} folders here, {data['counts']['with_year']} with a year",
+                      *(f"  {s}" for s in data["help"])])
+    return EXIT_OK
 
 
 def exit_code(decisions: List[Decision]) -> int:

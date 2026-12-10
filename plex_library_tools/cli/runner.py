@@ -32,6 +32,9 @@ def execute(args, prog: str, sources_factory: Callable, accept: float) -> int:
     if args.clear_cache:
         cache.clear()
     sources = sources_factory(args, cache)
+    if not sources and getattr(args, "home_view", False) and not args.execute:
+        cache.close()
+        return common.no_key_view(args, prog, root)
     if not sources:
         return common.fail(args, prog, common.EXIT_ERROR, "no database key: set TVDB_API_KEY or TMDB_READ_ACCESS_TOKEN (or use --tvdb-key / --tmdb-token)",
                            "Set TMDB_READ_ACCESS_TOKEN or TVDB_API_KEY in ~/.config/plex-library-tools/.env")
@@ -63,8 +66,11 @@ def needs_yes(args, prog: str) -> Optional[int]:
 
 
 def finish(args, prog: str, root: Path, decisions: List[Decision], noun: str, dry_note: str) -> int:
-    """The report, then the summary line (or the AXI result); the exit code."""
+    """The report, then the summary line (or the AXI result); the exit code. The home view (a dry run with no
+    folder named) is orientation: folders that need you are counted, and it exits 0, not 3."""
     code = common.exit_code(decisions)
+    if code == common.EXIT_NEEDS_YOU and getattr(args, "home_view", False) and not args.execute:
+        code = common.EXIT_OK
     report_error = None
     if args.report:
         try:

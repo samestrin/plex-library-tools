@@ -426,7 +426,7 @@ help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 ch
 | 0 | Done; nothing needs you. |
 | 1 | An error: no key, a change that could not be made, an unreadable folder, or another run holds the lock. |
 | 2 | Usage error: a bad path or flag, a bad setting, or `--execute` without `-y` when there is no terminal to ask (or in AXI output). |
-| 3 | Done, but some folders need you (or hold only archives). |
+| 3 | Done, but some folders need you (or hold only archives), on a run that names a folder or with `--execute`. A run with no folder named exits 0 and counts them. |
 
 ## Performance
 

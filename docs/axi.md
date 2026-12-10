@@ -55,6 +55,8 @@ A run with no folder named (the current folder) is the home view: the result sta
 
 Statuses: `rename`, `move` (in a dry run), `renamed`, `moved` (with `--execute`), `needs_you`, `archives`, `error`, `ok`.
 
+A show tool with no database key, run with no folder named, lists the show folders it would check (`folders` rows of `folder` and `with_year`, and `database: none`) with the steps to add a key, and exits 0; on a named folder, no key is an error (exit 1).
+
 An empty run says so: `counts` is `total: 0`, `folders: []`, and `help` names the folder to give instead. With `--min`, no line means no folder changes; an error (such as a report that could not be written) follows the paths as an `error` result.
 
 The override commands of `plex_correct_tv_dirs` and `plex_correct_anime_dirs` answer with an `override` object (`folder`, `name`, `action`), or with `count`, `file` and an `overrides` table for `--list-overrides`. They are idempotent: setting the same name again gives `action: unchanged`, removing an override that is not there gives `action: none` (a no-op), and asking for one that is not set gives `name: null` with a `help` line; all three exit 0. `--import-overrides` answers with `imported` (`added`, `skipped`, `already`, `file`) and a `skipped` table.
@@ -106,9 +108,9 @@ error:
 
 | Exit code | `code` | Meaning |
 |---|---|---|
-| 0 | | Done; nothing needs you. A second run of a finished job is also 0. |
+| 0 | | Done; nothing needs you. A second run of a finished job is also 0, and so is the home view (a dry run with no folder named), which counts the folders that need you instead. |
 | 1 | `error` | An error: no database key, an unreadable folder, another run holds the lock, a report that could not be written. |
 | 2 | `usage` | A usage error: a bad path or flag, a flag that does not apply to AXI output, `--execute` without `-y`, a bad setting. |
-| 3 | | Done, but some folders need you (see the rows with `needs_you`). |
+| 3 | | Done, but some folders need you (see the rows with `needs_you`). Only on a run that names a folder, or with `--execute`, so a script or cron job can branch on it. |
 
 Diagnostics (a missing ffprobe, `--debug` logging) go to stderr and are never part of the result.
