@@ -9,7 +9,7 @@ Output docs/demo/downloads.gif
 Set Shell "bash"
 Set FontSize 15
 Set Width 1200
-Set Height 440
+Set Height 500
 Set Padding 20
 Set TypingSpeed 35ms
 Set Theme "Catppuccin Mocha"
@@ -43,7 +43,7 @@ Sleep 300ms
 Enter
 Sleep 3s
 
-Type "find downloads -name '*.mkv' | sort"
+Type "find downloads | sort"
 Sleep 300ms
 Enter
 Sleep 5s
