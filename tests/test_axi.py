@@ -326,3 +326,34 @@ def test_the_home_view_exits_0_when_folders_need_you(run, movies, monkeypatch):
     assert code == 0 and json.loads(out)["counts"]["needs_you"] == 1  # orientation: still counted, not an exit code
     assert run(movies, "--json")[0] == 3  # a run on a named folder keeps exit 3 for scripts
     assert run("--json", "--execute", "-y")[0] == 3  # making changes is real work, even with no folder named
+
+
+def test_execute_with_no_key_is_an_error_even_with_no_folder_named(run, tmp_path, monkeypatch):
+    for name in ("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "Show A" / "Season 1").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    code, out, _ = run("--axi", "--execute", "-y", tool=tv)
+    assert code == 1 and "code: error" in out and "no database key" in out
+
+
+def test_the_no_key_view_is_a_dry_run_and_refuses_fields(run, tmp_path, monkeypatch):
+    for name in ("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "Show A" / "Season 1").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert json.loads(run("--json", tool=tv)[1])["dry_run"] is True
+    code, out, _ = run("--json", "--fields", "path", tool=tv)
+    assert code == 2 and json.loads(out)["error"]["code"] == "usage" and "database key" in out
+
+
+def test_the_no_key_view_closes_the_cache(run, tmp_path, monkeypatch):
+    for name in ("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "Show A" / "Season 1").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    closed = []
+    real_close = runner.Cache.close
+    monkeypatch.setattr(runner.Cache, "close", lambda self: closed.append(True) or real_close(self))
+    run("--json", tool=tv)
+    assert closed
