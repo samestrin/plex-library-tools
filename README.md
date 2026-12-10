@@ -101,10 +101,10 @@ A typical order for new downloads: `plex_correct_dirs`, then `plex_make_shows`, 
 
 ### TV shows
 
-Use `-v` to see why a folder got its name: each candidate with its score, and each show that was ruled out.
+Use `--verbose` to see why a folder got its name: each candidate with its score, and each show that was ruled out.
 
 ```sh
-plex_correct_tv_dirs "/mnt/media/TV/Flash Gordon" -v
+plex_correct_tv_dirs "/mnt/media/TV/Flash Gordon" --verbose
 ```
 
 ```text
@@ -136,7 +136,7 @@ How it differs from the TV tool:
 
 ### Release names
 
-`plex_correct_dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes only the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `-v`, `--debug`, `--version`).
+`plex_correct_dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes only the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `--verbose`, `--debug`, `--version`).
 
 ```sh
 plex_correct_dirs /mnt/downloads
@@ -164,7 +164,7 @@ plex_correct_dirs /mnt/downloads
 `plex_make_shows` works on one folder, such as a downloads folder that also holds show folders. It takes only the shared flags.
 
 ```sh
-plex_make_shows /mnt/downloads -v
+plex_make_shows /mnt/downloads --verbose
 ```
 
 ```text
@@ -190,7 +190,7 @@ plex_make_shows /mnt/downloads -v
 `plex_make_seasons` works on one show folder; `plex_make_all_seasons` works on each show folder in a library. Both take only the shared flags.
 
 ```sh
-plex_make_seasons "/mnt/media/TV/Ashfall (2014)" -v
+plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
 ```
 
 ```text
@@ -201,7 +201,7 @@ plex_make_seasons "/mnt/media/TV/Ashfall (2014)" -v
     Subs/Ashfall.S05E06/2_English.srt -> Season 5/Ashfall.S05E06.2_English.srt
 ```
 
-- The season comes from the file name (`S05E06`, `5x06`); a video in a release folder (`Ashfall.S05.1080p/`) moves out of it too. A video with no season number stays, and `-v` lists it. A new folder is `Season 5`; a `Season 05` or `Specials` folder the show already has is used.
+- The season comes from the file name (`S05E06`, `5x06`); a video in a release folder (`Ashfall.S05.1080p/`) moves out of it too. A video with no season number stays, and `--verbose` lists it. A new folder is `Season 5`; a `Season 05` or `Specials` folder the show already has is used.
 - Subtitles go with their episode: a subtitle named after it, one in a folder named after it (renamed so Plex finds it, as above), or one with its own season number.
 - Samples stay where they are. A show folder with archives (`.rar`, `.r00`, `.zip`, `.7z`) and no video is `[ARCHIVES ONLY]`: extract them first.
 - A clash leaves the whole show folder as it is (needs you); nothing is written over.
@@ -230,7 +230,7 @@ plex_make_movie_years /mnt/media/Movies
 `plex_make_movie_extras` puts each movie's extras where Plex looks for them, so Plex shows them as extras and not as another version of the movie. It takes only the shared flags, and uses `ffprobe` (part of FFmpeg) to compare lengths when it is installed.
 
 ```sh
-plex_make_movie_extras /mnt/media/Movies -v
+plex_make_movie_extras /mnt/media/Movies --verbose
 ```
 
 ```text
@@ -254,7 +254,7 @@ plex_make_movie_extras /mnt/media/Movies -v
 `plex_reduce_duplicates` finds copies of the same episode (the same season and episode in one show folder) or the same movie (the same edition in one movie folder). It keeps the best copy and moves the others, with their subtitles, to a trash folder. Nothing is deleted: look in the trash, then delete it yourself. It needs `ffprobe` (part of FFmpeg).
 
 ```sh
-plex_reduce_duplicates /mnt/media/TV -v
+plex_reduce_duplicates /mnt/media/TV --verbose
 ```
 
 ```text
@@ -283,7 +283,7 @@ The 1080p copy of S01E02 is lost because it is only 1 second long. The best copy
 The censorship and source tags are read from the release tags after the title (from the episode, season, year or resolution tag on), so a show named "Web" or "Unc" is never read as a tag. With both orders set and censorship first:
 
 ```sh
-plex_reduce_duplicates /mnt/media/Anime --library anime --censor uncensored,untagged,censored --sources bluray,web-dl,webrip,hdtv --rank-by censor -v
+plex_reduce_duplicates /mnt/media/Anime --library anime --censor uncensored,untagged,censored --sources bluray,web-dl,webrip,hdtv --rank-by censor --verbose
 ```
 
 ```text
@@ -332,10 +332,10 @@ The first group is shared by every tool, with the same meaning. The rest belong 
 | `-y`, `--yes` | With `--execute`: make the changes without asking. |
 | `--report PATH` | Write every decision and its reasons as JSON. |
 | `--no-color` | Plain output. Labels are colored only on a terminal, and never when `NO_COLOR` is set. |
-| `-v`, `--verbose` | Explain each decision. |
+| `--verbose` | Explain each decision. |
 | `--debug` | Also log every request; keys are never shown. |
-| `--version` | Print the version. |
-| `--axi`, `--json`, `--min`, `--full` | AXI output for agents: TOON, the same as JSON, only the changed paths, every row (see [Output and exit codes](#output-and-exit-codes)). |
+| `-v`, `-V`, `--version` | Print the version, such as `0.7.0`. |
+| `--axi`, `--json`, `--min`, `--full`, `--fields LIST` | AXI output for agents: TOON, the same as JSON, only the changed paths, every row and full reasons, more row fields (see [Output and exit codes](#output-and-exit-codes)). |
 | `--original-title` | Keep the folder's own title (`Tokaren (2024)`) instead of the database's (`Tōkaren (2024)`). This is the folder's title, not the show's title in its original language. |
 | `--recheck-years` | Also check folders that already have a year; such a folder is renamed only on a clear result, and then also gets the database's title unless `--original-title` is given. |
 | `--no-llm` | Never ask the LLM, even if one is set up. |
@@ -446,7 +446,7 @@ When TVDB and TMDB give different years, TMDB's is used, as Plex shows it; the o
 - `plex_correct_dirs` leaves packed scene names (`grp-qwzxshow-0102-1080-web`) and broken brackets as they are.
 - An LLM tie-break adds about 30 to 70 seconds per tied folder with a local thinking model (two questions).
 - `plex_make_movie_extras` knows English keywords only (trailer, interview, deleted scene...); other extras in an extras folder go to `Other`, and loose ones stay.
-- AXI output meets the ten AXI principles with a few gaps (no `--fields`, no session hook, and `-v` means `--verbose`); see [docs/axi-audit.md](docs/axi-audit.md).
+- How AXI output meets each of the ten AXI principles is in [docs/axi-audit.md](docs/axi-audit.md).
 
 ## Documentation
 

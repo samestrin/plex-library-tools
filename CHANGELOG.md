@@ -4,6 +4,15 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- AXI: `--fields LIST` adds row fields (`path`, `decided_by`, `score`, `margin`, `chosen`, `moves`, `skipped`). A reason over 200 characters ends `... (truncated, N chars total)`, and `--full` now also shows every reason whole. A run with no folder named starts with `bin` and `description` (the home view). Every `--help` ends with examples.
+
+### Changed
+
+- `-v`, `-V` and `--version` print only the version (`0.7.0`); in the `.pyz` files they answer before the tool's code loads. `--verbose` no longer has a short form.
+- The override commands are idempotent: `--get-override` of a name with none and `--delete-override` of a missing one exit 0 (they exited 1), and setting the same name again says `unchanged`.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

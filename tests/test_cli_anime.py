@@ -134,7 +134,7 @@ def test_help_and_version(capsys):
     assert "--import-overrides" in out and "AniList" in out
     with pytest.raises(SystemExit):
         anime.main(["--version"])
-    assert "plex_correct_anime_dirs" in capsys.readouterr().out
+    assert capsys.readouterr().out == f"{anime.common.__version__}\n"
 
 
 def test_import_from_a_file_that_is_not_a_database_is_an_error(cli, tmp_path, capsys):

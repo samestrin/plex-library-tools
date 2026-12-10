@@ -17,7 +17,8 @@ DESCRIPTION = (
 
 
 def build_parser():
-    return common.base_parser(PROG, DESCRIPTION, "the movie library; each subfolder is a movie (default: .)")
+    return common.base_parser(PROG, DESCRIPTION, "the movie library; each subfolder is a movie (default: .)",
+                              ("/mnt/media/Movies --verbose       the reason for each move",))
 
 
 def main(argv: Optional[List[str]] = None) -> int:

@@ -23,7 +23,7 @@ PATH_HELP = {
 
 
 def build_parser(prog: str):
-    return common.base_parser(prog, DESCRIPTION, PATH_HELP[prog])
+    return common.base_parser(prog, DESCRIPTION, PATH_HELP[prog], ("/mnt/media/TV/Show --verbose   every file that would move",))
 
 
 def _plan(shows: List[Path], base: Path) -> List[Decision]:

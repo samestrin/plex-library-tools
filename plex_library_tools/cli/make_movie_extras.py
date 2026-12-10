@@ -22,7 +22,8 @@ DESCRIPTION = (
 
 
 def build_parser():
-    return common.base_parser(PROG, DESCRIPTION, "a movie library, or one movie folder (default: .)")
+    return common.base_parser(PROG, DESCRIPTION, "a movie library, or one movie folder (default: .)",
+                              ("/mnt/media/Movies --verbose       every file that would move",))
 
 
 def main(argv: Optional[List[str]] = None) -> int:

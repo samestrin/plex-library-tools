@@ -112,7 +112,7 @@ def test_help_never_shows_a_secret(monkeypatch, capsys):
 def test_version(capsys):
     with pytest.raises(SystemExit):
         tv.main(["--version"])
-    assert "plex_correct_tv_dirs" in capsys.readouterr().out
+    assert capsys.readouterr().out == f"{tv.common.__version__}\n"  # the bare version (AXI)
 
 
 def test_target_exists_is_an_error_not_a_crash(cli, library, capsys):

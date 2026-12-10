@@ -19,7 +19,8 @@ DESCRIPTION = (
 
 
 def build_parser():
-    return common.base_parser(PROG, DESCRIPTION, "the folder whose files and folders are cleaned (default: .)")
+    return common.base_parser(PROG, DESCRIPTION, "the folder whose files and folders are cleaned (default: .)",
+                              ("/mnt/downloads --report r.json   every decision as JSON",))
 
 
 def apply(decision: Decision) -> None:

@@ -137,8 +137,6 @@ def test_override_commands_answer_in_toon(run, monkeypatch):
     assert code == 0 and out == encode({"override": {"folder": "Qwzx Show", "name": "Qwzx Show (2001)", "action": "set"}}) + "\n"
     code, out, _ = run("--axi", "--list-overrides", tool=tv)
     assert code == 0 and "overrides[1]{folder,name}:" in out and "qwzx show,Qwzx Show (2001)" in out
-    code, out, _ = run("--axi", "--get-override", "Missing", tool=tv)
-    assert code == 1 and "code: error" in out
 
 
 def test_human_flags_still_work_without_axi(run, movies, monkeypatch):
