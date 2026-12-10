@@ -29,6 +29,10 @@ def test_every_tool_is_measured_or_named_as_excluded():
     assert measured | set(bench.EXCLUDED) == set(zipapp.TOOLS) and not measured & set(bench.EXCLUDED)
 
 
+needs_decoder = pytest.mark.skipif(bench.toon_format is None, reason="toon-format needs Python 3.10+")
+
+
+@needs_decoder
 def test_a_small_run_parses_and_toon_is_smaller():
     rows = bench.measure(5)
     assert [r["command"] for r in rows] == [c[0] for c in bench.COMMANDS]
@@ -40,6 +44,7 @@ def test_size_must_be_positive():
         bench.measure(0)
 
 
+@needs_decoder
 def test_the_committed_bytes_are_what_the_script_gives_today():
     from plex_library_tools import __version__
 
@@ -49,3 +54,9 @@ def test_the_committed_bytes_are_what_the_script_gives_today():
     committed = {m.group(1): (int(m.group(2)), int(m.group(3)))
                  for m in re.finditer(r"^\| `([^`]+)` \| [^|]+ \| (\d+) \| \d+ \| (\d+) \|", text, re.MULTILINE)}
     assert committed == {r["command"]: (r["json"], r["toon"]) for r in bench.measure(n)}
+
+
+def test_without_the_decoder_the_benchmark_refuses_to_run(monkeypatch):
+    monkeypatch.setattr(bench, "toon_format", None)
+    with pytest.raises(RuntimeError, match="TOON decoder"):
+        bench.measure(5)
