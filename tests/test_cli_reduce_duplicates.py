@@ -44,7 +44,7 @@ def library(tmp_path):
 
 
 def test_a_dry_run_shows_each_show_and_changes_nothing(run, library, capsys):
-    assert run(library, "-v") == 3  # Tied needs you
+    assert run(library, "--verbose") == 3  # Tied needs you
     out = capsys.readouterr().out
     assert "[WOULD MOVE] Copper Creek: 1 duplicate -> .plex_trash" in out
     assert "    Copper Creek/Show.S01E01.1080p.mkv -> .plex_trash/Copper Creek/Show.S01E01.1080p.mkv" in out
@@ -65,7 +65,7 @@ def test_execute_moves_the_losers_and_a_second_run_moves_nothing(run, library, c
 
 @pytest.mark.parametrize("argv", [["--rank-by", "resolution"], ["--library", "anime"], ["--prefer", "original+subs,dub"]])
 def test_the_flags_change_the_choice(run, library, capsys, argv):
-    run(library, "-v", *argv)
+    run(library, "--verbose", *argv)
     assert "    Copper Creek/Show.S01E01.720p.mkv -> .plex_trash/Copper Creek/Show.S01E01.720p.mkv" in capsys.readouterr().out
 
 
@@ -73,7 +73,7 @@ def test_the_config_file_sets_the_order(run, library, capsys, monkeypatch):
     config = reduce_duplicates.Path.home() / ".config" / "plex-library-tools"
     config.mkdir(parents=True)
     (config / ".env").write_text("PLT_REDUCE_TV=original+subs,dub\n")
-    run(library, "-v")
+    run(library, "--verbose")
     assert "Copper Creek/Show.S01E01.720p.mkv -> .plex_trash" in capsys.readouterr().out
 
 
@@ -116,7 +116,7 @@ def test_movies(run, tmp_path, capsys):
     for rel in ("2020/Movie (2020)/Show.S01E01.720p.mkv", "2020/Movie (2020)/Show.S01E01.1080p.mkv"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).touch()
-    run(tmp_path, "--library", "movies", "-v")
+    run(tmp_path, "--library", "movies", "--verbose")
     assert "2020/Movie (2020)/Show.S01E01.1080p.mkv -> .plex_trash/2020/Movie (2020)/Show.S01E01.1080p.mkv" in capsys.readouterr().out
 
 
@@ -172,7 +172,7 @@ def test_the_censor_order_comes_from_the_flag(run, tmp_path, capsys):
     make(tmp_path, "Unc/Show.S01E04.Censored.mkv", "Unc/Show.S01E04.Uncensored.mkv")
     assert run(tmp_path) == 3  # off by default: the copies are equal
     capsys.readouterr()
-    assert run(tmp_path, "--censor", "uncensored,untagged,censored", "-v") == 0
+    assert run(tmp_path, "--censor", "uncensored,untagged,censored", "--verbose") == 0
     assert "Unc/Show.S01E04.Censored.mkv -> .plex_trash/Unc/Show.S01E04.Censored.mkv" in capsys.readouterr().out
 
 
@@ -181,7 +181,7 @@ def test_a_per_library_key_in_the_config_file_beats_the_global_one(run, tmp_path
     config = reduce_duplicates.Path.home() / ".config" / "plex-library-tools"
     config.mkdir(parents=True)
     (config / ".env").write_text("PLT_REDUCE_CENSOR=censored,untagged,uncensored\nPLT_REDUCE_TV_CENSOR=uncensored,untagged,censored\n")
-    run(tmp_path, "-v")
+    run(tmp_path, "--verbose")
     assert "Unc/Show.S01E04.Censored.mkv -> .plex_trash" in capsys.readouterr().out
 
 
@@ -206,12 +206,12 @@ def test_probes_are_cached_unless_no_cache(run, library, monkeypatch):
 
 
 def test_workers_do_not_change_the_result(run, library, capsys, monkeypatch):
-    run(library, "--workers", "1", "--no-cache", "-v")
+    run(library, "--workers", "1", "--no-cache", "--verbose")
     one = capsys.readouterr().out
-    run(library, "--workers", "4", "--no-cache", "-v")
+    run(library, "--workers", "4", "--no-cache", "--verbose")
     assert capsys.readouterr().out == one
     monkeypatch.setenv("PLT_WORKERS", "3")
-    run(library, "--no-cache", "-v")
+    run(library, "--no-cache", "--verbose")
     assert capsys.readouterr().out == one
 
 

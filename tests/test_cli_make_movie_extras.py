@@ -29,7 +29,7 @@ def movies(tmp_path):
 
 
 def test_a_dry_run_lists_each_movie_and_changes_nothing(run, movies, capsys):
-    assert run(movies, "-v") == 3  # Long needs you
+    assert run(movies, "--verbose") == 3  # Long needs you
     out = capsys.readouterr().out
     assert "[WOULD MOVE] Movie (2020): 2 extras -> Behind The Scenes, Trailers" in out
     assert "    Movie (2020)/Extras/Trailer.mkv -> Movie (2020)/Trailers/Trailer.mkv" in out
@@ -83,7 +83,7 @@ def test_with_ffprobe_the_video_length_decides(run, movies, monkeypatch, capsys)
 
 
 def test_one_movie_folder_can_be_given(run, movies, capsys):
-    run(movies / "Movie (2020)", "-v")
+    run(movies / "Movie (2020)", "--verbose")
     assert "    Movie (2020)/Extras/Trailer.mkv -> Movie (2020)/Trailers/Trailer.mkv" in capsys.readouterr().out
 
 

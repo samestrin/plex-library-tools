@@ -99,7 +99,7 @@ def test_a_held_lock_is_exit_1(run, movies, monkeypatch):
     assert code == 1 and "code: error" in out and "another run holds the lock" in out
 
 
-@pytest.mark.parametrize("argv,word", [(["--axi", "--no-color"], "--no-color"), (["--axi", "-v"], "--verbose"),
+@pytest.mark.parametrize("argv,word", [(["--axi", "--no-color"], "--no-color"), (["--axi", "--verbose"], "--verbose"),
                                        (["--json", "--min"], "--min"), (["--axi", "--bogus"], "--bogus")])
 def test_flags_that_do_not_apply_are_usage_errors_with_the_valid_flags(run, movies, argv, word):
     code, out, _ = run(movies, *argv)
@@ -143,7 +143,7 @@ def test_override_commands_answer_in_toon(run, monkeypatch):
 
 def test_human_flags_still_work_without_axi(run, movies, monkeypatch):
     monkeypatch.setenv("PLT_OUTPUT", "human")
-    code, out, _ = run(movies, "-v", "--no-color")
+    code, out, _ = run(movies, "--verbose", "--no-color")
     assert code == 3 and "[WOULD MOVE] Saltmere (2021) -> 2021/Saltmere (2021)" in out
 
 
@@ -194,3 +194,68 @@ def test_import_overrides_answers_in_toon(run, tmp_path):
     assert "skipped[1]{folder,reason}:" in out
     code, out, _ = run("--axi", "--import-overrides", tmp_path / "missing.db", tool=anime)
     assert code == 1 and "code: error" in out and "does not exist" in out
+
+
+@pytest.mark.parametrize("flag", ["-v", "-V", "--version"])
+@pytest.mark.parametrize("tool", [make_movie_years, tv])
+def test_every_version_flag_prints_the_bare_version(run, flag, tool):
+    from plex_library_tools import __version__
+
+    code, out, err = run(flag, tool=tool)
+    assert (code, out, err) == (0, f"{__version__}\n", "")
+
+
+def test_a_long_reason_is_cut_with_its_size_and_full_shows_it(run, tmp_path, monkeypatch):
+    from plex_library_tools.models import Decision
+
+    long = "x" * 450
+    monkeypatch.setattr(make_movie_years, "plan_library", lambda root: [
+        Decision(folder="A", path=str(root / "A"), status="needs_you", reason=long)])
+    data = json.loads(run(tmp_path, "--json")[1])
+    assert data["folders"][0]["reason"] == "x" * 200 + "... (truncated, 450 chars total)"
+    assert any("--full" in line and "reason" in line for line in data["help"])
+    data = json.loads(run(tmp_path, "--json", "--full")[1])
+    assert data["folders"][0]["reason"] == long and not any("--full" in line for line in data.get("help", []))
+
+
+def test_fields_adds_columns(run, movies):
+    data = json.loads(run(movies, "--json", "--fields", "path,decided_by,moves")[1])
+    row = data["folders"][0]
+    assert list(row) == ["folder", "status", "to", "reason", "path", "decided_by", "moves"]
+    assert row["path"] == str(movies / "Saltmere (2021)") and row["decided_by"] == "rules" and row["moves"] == 1
+    code, out, _ = run(movies, "--fields", "path")
+    assert code == 3 and "folders[3]{folder,status,to,reason,path}:" in out  # --fields turns AXI output on
+
+
+def test_an_unknown_field_is_a_usage_error_listing_the_fields(run, movies):
+    code, out, _ = run(movies, "--fields", "path,colour")
+    assert code == 2 and "colour" in out and "decided_by" in out
+
+
+def test_the_home_view_names_the_tool_when_no_path_is_given(run, movies, monkeypatch):
+    monkeypatch.chdir(movies)
+    data = json.loads(run("--json")[1])
+    assert data["bin"].endswith(("plex_make_movie_years", "pytest", "py")) or data["bin"]
+    assert data["description"].startswith("Move each movie folder into a folder named after its year")
+    assert "bin" not in json.loads(run(movies, "--json")[1])  # a run on a named folder is not the home view
+
+
+def test_overrides_are_idempotent(run):
+    code, out, _ = run("--axi", "--delete-override", "Missing", tool=tv)
+    assert code == 0 and out == encode({"override": {"folder": "Missing", "action": "none", "note": "no override to remove (no-op)"}}) + "\n"
+    code, out, _ = run("--axi", "--get-override", "Missing", tool=tv)
+    assert code == 0 and out == encode({"override": {"folder": "Missing", "name": None}, "help": [
+        'Run `plex_correct_tv_dirs --set-override "Missing" "<name>"` to set one']}) + "\n"
+    run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
+    code, out, _ = run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
+    assert code == 0 and "action: unchanged" in out
+
+
+@pytest.mark.parametrize("tool_name", ["make_movie_years", "make_movie_extras", "correct_dirs", "make_shows", "reduce_duplicates", "tv", "anime"])
+def test_every_help_has_examples(tool_name, capsys):
+    import importlib
+
+    module = importlib.import_module(f"plex_library_tools.cli.{tool_name}")
+    parser = module.build_parser() if tool_name != "tv" else module.common.build_parser(module.PROG, module.DESCRIPTION)
+    text = parser.format_help()
+    assert "examples:" in text and text.count(module.PROG + " ") >= 3

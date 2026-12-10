@@ -136,7 +136,7 @@ def test_real_sources_are_built_from_keys(monkeypatch, tmp_path):
 
 
 def test_clear_cache_and_verbose(cli, library, capsys):
-    cli(library, "--clear-cache", "-v")
+    cli(library, "--clear-cache", "--verbose")
     out = capsys.readouterr().out
     assert "ruled out Starhold Keldar (1978): 4 seasons on disk" in out
     assert "candidate Starhold Keldar (2004)" in out
@@ -285,8 +285,10 @@ def test_override_commands(home, capsys):
     assert tv.main(["--list-overrides"]) == 0
     assert "captain meridian -> Captain Meridian (1963)" in capsys.readouterr().out
     assert tv.main(["--delete-override", "Captain Meridian"]) == 0
-    assert tv.main(["--get-override", "Captain Meridian"]) == 1
-    assert tv.main(["--delete-override", "Captain Meridian"]) == 1
+    capsys.readouterr()
+    assert tv.main(["--get-override", "Captain Meridian"]) == 0  # nothing set is an answer
+    assert tv.main(["--delete-override", "Captain Meridian"]) == 0  # already gone: a no-op
+    assert capsys.readouterr().out == "no override for Captain Meridian\nno override for Captain Meridian (nothing to remove)\n"
 
 
 def test_an_unsafe_override_is_refused_and_nothing_is_written(home, capsys):
@@ -300,7 +302,7 @@ def test_a_title_override_names_the_folder_and_the_evidence_gives_the_year(home,
     folder = make_show("Keldar Remake", ["Season 4/Keldar Remake - S04E01.mkv"])
     assert tv.main(["--set-override", "Keldar Remake", "Starhold Keldar"]) == 0
     assert "year from the databases" in capsys.readouterr().out
-    assert cli(folder.parent, "-v") == 0
+    assert cli(folder.parent, "--verbose") == 0
     out = capsys.readouterr().out
     assert "[WOULD RENAME] Keldar Remake -> Starhold Keldar (2004)" in out
     assert "title from your override" in out

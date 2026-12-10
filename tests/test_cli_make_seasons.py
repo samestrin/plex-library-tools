@@ -44,7 +44,7 @@ def test_all_seasons_execute_moves_and_a_second_run_moves_nothing(run, library, 
 
 
 def test_one_show(run, library, capsys):
-    assert run(make_seasons.main_one, library / "Copper Creek", "-v") == 0
+    assert run(make_seasons.main_one, library / "Copper Creek", "--verbose") == 0
     out = capsys.readouterr().out
     assert "[WOULD MOVE] Copper Creek: 1 file into Season 1" in out
     assert "Copper.Creek.S01.GRP/Copper.Creek.S01E01.mkv -> Season 1/Copper.Creek.S01E01.mkv" in out

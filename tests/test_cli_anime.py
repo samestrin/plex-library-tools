@@ -38,7 +38,9 @@ def test_a_dry_run_renames_lirien_with_the_anime_profile(cli, make_show, tmp_pat
 
 def test_overrides_are_kept_per_tool(cli, capsys):
     assert cli("--set-override", "Kougeki no Kyoshin", "Siege of Colossi (2013)") == 0
-    assert tv.main(["--get-override", "Kougeki no Kyoshin"]) == 1  # the TV tool has its own section
+    capsys.readouterr()
+    assert tv.main(["--get-override", "Kougeki no Kyoshin"]) == 0
+    assert capsys.readouterr().out == "no override for Kougeki no Kyoshin\n"  # the TV tool has its own section
     assert list(overrides()) == ["plex_correct_anime_dirs"]
 
 
