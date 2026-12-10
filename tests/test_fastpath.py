@@ -14,11 +14,18 @@ SCRIPTS = dict(re.findall(r'^(plex[\w-]+) = "plex_library_tools\.fastpath:(\w+)"
                           (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.MULTILINE))
 
 
-def test_every_command_goes_through_the_fast_path():
-    build = (ROOT / "scripts" / "build_zipapp.py").read_text(encoding="utf-8")
-    tools = set(re.findall(r'^    "(plex[\w-]+)": "plex_library_tools', build, re.MULTILINE))
-    assert set(SCRIPTS) == tools and len(tools) == 10
-    assert all(callable(getattr(fastpath, f)) for f in SCRIPTS.values())
+def test_every_command_goes_through_the_fast_path_to_its_tool(monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_zipapp", ROOT / "scripts" / "build_zipapp.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    assert fastpath.TARGETS == build.TOOLS and set(SCRIPTS) == set(build.TOOLS) and len(SCRIPTS) == 10
+    called = []
+    monkeypatch.setattr(fastpath, "_run", lambda command: called.append(command) or 0)
+    for command, function in SCRIPTS.items():
+        getattr(fastpath, function)()
+        assert called[-1] == command  # each entry point runs its own tool
 
 
 @pytest.mark.parametrize("flag", ["-v", "-V", "--version"])

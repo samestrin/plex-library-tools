@@ -430,10 +430,10 @@ help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 ch
 
 ## Performance
 
-TOON output is smaller than the same result as JSON. Measured with plex-library-tools 0.7.0 on a made-up library (empty files, no network, no ffprobe) by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). The byte counts are the same on every machine, and a test checks the committed ones against a fresh run.
+TOON output is smaller than the same result as JSON. Measured with plex-library-tools 0.7.0 on a made-up library (no network, a stand-in `ffprobe` that answers from the file name) by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). The byte counts are the same on every machine, and a test checks the committed ones against a fresh run.
 
-- TOON (`--axi`) against JSON (`--json`), every row: 38.2% fewer bytes over all eight measured commands, from 14.7% (the home view) to 47.3% (`plex_reduce_duplicates`).
-- One run on that library, Python start-up included, took under 0.2 seconds for each command on the machine in the table.
+- TOON (`--axi`) against JSON (`--json`), every row: 38.1% fewer bytes over all eight measured commands, from 15.4% (the home view) to 46.5% (`plex_make_shows`).
+- One run on that library, Python start-up included, took under 0.1 seconds for each command on the machine in the table, except `plex_make_movie_extras`, which reads all 200 videos with `ffprobe` (about 1.4 seconds with the stand-in; a real `ffprobe` on a network share is slower).
 - `--version` from a `.pyz` answers before the tool's code loads.
 
 The show tools (`plex_correct_tv_dirs`, `plex_correct_anime_dirs`) are not in the benchmark: their time and output are the database lookups, which need the network (and are cached for 7 days).

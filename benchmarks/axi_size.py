@@ -1,11 +1,13 @@
 """Benchmark: the size of each tool's AXI result in TOON (--axi) against the same result in JSON (--json).
 
-It builds a made-up library of empty files in a temporary folder and runs each tool there with a clean
-environment: no PLT_* or database settings, no network, and a PATH with nothing on it, so no ffprobe. Each
+It builds a made-up library in a temporary folder and runs each tool there with a clean environment: no
+PLT_* or database settings, no network, and a PATH that holds only a stand-in ffprobe, which answers from the
+file name (720p or 1080p, a trailer or a movie), so the duplicates and extras tools make real decisions. Each
 tool runs once untimed (to warm the caches), then once with --json and once with --axi (with --full where the
-tool has it, so both hold every row). The JSON must parse and, when the toon-format package is installed, the
-TOON must decode to the same data. Bytes are counted with the temporary folder's path replaced by a fixed one,
-so the byte counts are the same on every machine; tokens are bytes / 4 (no tokenizer). Times vary by machine.
+tool has it, so both hold every row). The JSON must parse and the TOON must decode, with the TOON project's
+decoder (toon-format, Python 3.10+), to the same data. Each tool is started through a launcher file inside the
+temporary folder, and bytes are counted with that folder's path replaced by a fixed one, so the byte counts are
+the same on every machine. Tokens are bytes / 4 (no tokenizer). Times vary by machine. POSIX only.
 
 Usage:  uv run python benchmarks/axi_size.py [-o benchmarks/RESULTS.md] [--size N]
 """
@@ -15,6 +17,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -39,7 +42,7 @@ COMMANDS = (  # (name, module, folder, flags, folders in the library for this co
     ("plex_make_all_seasons", "plex_library_tools.cli.make_seasons:main_all", "tv", ("--full",), "{shows} shows"),
     ("plex_make_movie_years", "plex_library_tools.cli.make_movie_years", "movies", ("--full",), "{n}"),
     ("plex_make_movie_extras", "plex_library_tools.cli.make_movie_extras", "extras", ("--full",), "{n}"),
-    ("plex_reduce_duplicates", "plex_library_tools.cli.reduce_duplicates", "tv", ("--full",), "{shows} shows"),
+    ("plex_reduce_duplicates", "plex_library_tools.cli.reduce_duplicates", "dups", ("--full",), "{shows} shows, 2 copies of each episode"),
     ("plex-library-tools", "plex_library_tools.cli.home", "tv", (), "{shows} shows (no --full here)"),
 )
 
@@ -47,6 +50,15 @@ try:
     import toon_format  # the TOON project's own decoder; a dev dependency on Python 3.10+
 except ImportError:  # pragma: no cover
     toon_format = None
+
+# A stand-in ffprobe: the height comes from the file name (720p, else 1080p), the length from it too (a
+# trailer is 2 minutes, anything else 2 hours), the audio is English.
+FFPROBE = """#!/bin/sh
+for f in "$@"; do :; done
+case "$f" in *720p*) h=720 ;; *) h=1080 ;; esac
+case "$f" in *[Tt]railer*) d=120.0 ;; *) d=7200.0 ;; esac
+printf '{"streams": [{"codec_type": "video", "codec_name": "h264", "height": %s}, {"codec_type": "audio", "tags": {"language": "eng"}}], "format": {"duration": "%s"}}\\n' "$h" "$d"
+"""
 
 
 def build(base: Path, n: int) -> dict:
@@ -59,6 +71,9 @@ def build(base: Path, n: int) -> dict:
         path.write_bytes(b"x" * size)
 
     for i in range(n):
+        show, episode = i % shows, i // shows + 1
+        for quality in ("720p", "1080p"):
+            touch(f"dups/Qwzx Show {show:02d}/Season 1/Qwzx.Show.S01E{episode:02d}.{quality}.mkv", 10)
         touch(f"downloads/Qwzx.Release.{i:03d}.2019.1080p.WEB-DL.x264-GRP/q.mkv")
         touch(f"episodes/Qwzx.Show.{i % shows:02d}.S01E{i // shows + 1:02d}.1080p.WEB.mkv")
         touch(f"show/Qwzx.Show.S{i % 4 + 1:02d}E{i // 4 + 1:02d}.mkv")
@@ -66,40 +81,47 @@ def build(base: Path, n: int) -> dict:
         touch(f"movies/Qwzx Movie {i:03d} ({1950 + i % 70})/movie.mkv")
         touch(f"extras/Qwzx Movie {i:03d} ({1950 + i % 70})/Qwzx Movie {i:03d}.mkv", 10_000)
         touch(f"extras/Qwzx Movie {i:03d} ({1950 + i % 70})/Extras/Official Trailer.mkv", 100)
-    return {key: base / key for key in ("downloads", "episodes", "show", "tv", "movies", "extras")}
+    return {key: base / key for key in ("downloads", "episodes", "show", "tv", "movies", "extras", "dups")}
 
 
-def run(module: str, folder: Path, flags: list, home: Path, empty_bin: Path) -> tuple:
-    """(stdout, seconds, exit code) of one run in a clean environment."""
+def run(module: str, folder: Path, flags: list, home: Path, tool_bin: Path) -> tuple:
+    """(stdout, seconds, exit code) of one run in a clean environment, through a launcher in tool_bin (so the
+    path a result names as its `bin` is inside the temporary folder too)."""
     name, _, function = module.partition(":")
-    code = f"import sys; from {name} import {function or 'main'} as main; sys.exit(main(sys.argv[1:]))"
-    argv = list(flags) if name.endswith(".home") else [str(folder), *flags]
-    env = {"HOME": str(home), "PATH": str(empty_bin), "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8"}
+    launcher = tool_bin / name.rsplit(".", 1)[-1]
+    launcher.write_text(f"import sys\nfrom {name} import {function or 'main'} as main\nsys.exit(main(sys.argv[1:]))\n")
+    argv = list(flags) if name.endswith(".home") else [str(folder), *flags]  # the home view reads the folder it runs in
+    env = {"HOME": str(home), "PATH": str(tool_bin), "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8"}
     start = time.perf_counter()
-    done = subprocess.run([sys.executable, "-c", code, *argv], capture_output=True, cwd=folder, env=env)
+    done = subprocess.run([sys.executable, str(launcher), *argv], capture_output=True, cwd=folder, env=env)
     return done.stdout, time.perf_counter() - start, done.returncode
 
 
 def measure(n: int) -> list:
     if n < 1:
         raise ValueError("--size must be at least 1")
+    if toon_format is None:
+        raise RuntimeError("the TOON decoder is missing: run with Python 3.10 or newer after `uv sync` (toon-format)")
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp).resolve()
-        base, home, empty_bin = tmp / "lib", tmp / "home", tmp / "bin"
+        base, home, tool_bin = tmp / "lib", tmp / "home", tmp / "bin"
         home.mkdir()
-        empty_bin.mkdir()
+        tool_bin.mkdir()
+        ffprobe = tool_bin / "ffprobe"
+        ffprobe.write_text(FFPROBE)
+        os.chmod(ffprobe, 0o755)
         folders = build(base, n)
         for name, module, key, flags, _ in COMMANDS:
-            run(module, folders[key], ["--json", *flags], home, empty_bin)  # warm-up, untimed
-            json_out, json_s, json_code = run(module, folders[key], ["--json", *flags], home, empty_bin)
-            toon_out, toon_s, toon_code = run(module, folders[key], ["--axi", *flags], home, empty_bin)
+            run(module, folders[key], ["--json", *flags], home, tool_bin)  # warm-up, untimed
+            json_out, json_s, json_code = run(module, folders[key], ["--json", *flags], home, tool_bin)
+            toon_out, toon_s, toon_code = run(module, folders[key], ["--axi", *flags], home, tool_bin)
             if json_code not in (0, 3) or toon_code not in (0, 3):
                 raise RuntimeError(f"{name} failed: exit {json_code} / {toon_code}: {json_out[:200]!r}")
             data = json.loads(json_out)
             if "error" in data:
                 raise RuntimeError(f"{name} answered with an error: {data['error']}")
-            if toon_format is not None and toon_format.decode(toon_out.decode("utf-8")) != data:
+            if toon_format.decode(toon_out.decode("utf-8")) != data:
                 raise RuntimeError(f"{name}: the TOON result does not decode to the JSON result")
             fixed = [o.replace(str(tmp).encode(), FIXED_ROOT.encode()) for o in (json_out, toon_out)]
             rows.append({"command": name, "json": len(fixed[0]), "toon": len(fixed[1]), "seconds": round(max(json_s, toon_s), 3)})
@@ -116,13 +138,14 @@ def report(rows: list, n: int) -> str:
     lines = [
         "# Benchmark: TOON (`--axi`) against JSON (`--json`)",
         "",
-        "Generated by `uv run python benchmarks/axi_size.py -o benchmarks/RESULTS.md`. A made-up library of empty files is built in a "
-        "temporary folder, and each command runs there in a clean environment (no settings, no network, no ffprobe): once untimed, then "
-        "once with `--json` and once with `--axi`, both with `--full` where the command has it, so both hold every row. The JSON is parsed "
-        "and the TOON is decoded with the TOON project's decoder (`toon-format`) and checked to hold the same data. Bytes are counted with "
-        f"the temporary folder's path replaced by `{FIXED_ROOT}`, so they are the same on every machine; tokens are bytes / 4 (no "
-        "tokenizer), summed per row. Saved is (JSON - TOON) / JSON. Time is the slower of the two timed runs, Python start-up included, "
-        "and varies by machine.",
+        "Generated by `uv run python benchmarks/axi_size.py -o benchmarks/RESULTS.md` (POSIX, Python 3.10+). A made-up library is built "
+        "in a temporary folder, and each command runs there in a clean environment (no settings, no network, and a stand-in `ffprobe` "
+        "that answers from the file name, so the duplicates and extras tools make real decisions): once untimed, then once with `--json` "
+        "and once with `--axi`, both with `--full` where the command has it, so both hold every row. The JSON is parsed and the TOON is "
+        "decoded with the TOON project's decoder (`toon-format`) and checked to hold the same data. Each command starts from a launcher "
+        f"inside the temporary folder, and bytes are counted with that folder's path replaced by `{FIXED_ROOT}`, so they are the same on "
+        "every machine; tokens are bytes / 4 (no tokenizer), summed per row. Saved is (JSON - TOON) / JSON. Time is the slower of the "
+        "two timed runs, Python start-up included, and varies by machine.",
         "",
         f"Measured with plex-library-tools {__version__} on {datetime.date.today().isoformat()}, Python {platform.python_version()}, "
         f"{platform.system()} {platform.machine()}. n = {n}.",

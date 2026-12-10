@@ -8,7 +8,7 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ### Added
 
-- `benchmarks/axi_size.py` and [benchmarks/RESULTS.md](benchmarks/RESULTS.md): the size of each tool's TOON result against the same result as JSON on a made-up library, in a clean environment (no settings, network or ffprobe), with the JSON parsed and the TOON decoded by the TOON project's decoder; TOON is 14.7% to 47.3% smaller per command, 38.2% over all. The byte counts are the same on every machine, and a test checks the committed ones.
+- `benchmarks/axi_size.py` and [benchmarks/RESULTS.md](benchmarks/RESULTS.md): the size of each tool's TOON result against the same result as JSON on a made-up library, in a clean environment (no settings, no network, a stand-in `ffprobe` so the duplicates and extras tools make real decisions), with the JSON parsed and the TOON decoded by the TOON project's decoder; TOON is 15.4% to 46.5% smaller per command, 38.1% over all. The byte counts are the same on every machine, and a test checks the committed ones.
 - Installed commands answer `-v`, `-V` and `--version` before any tool module loads (`plex_library_tools/fastpath.py`), like the `.pyz` files.
 - `docs/axi-audit.md` names the evidence for each principle (file, line and test) and the two remaining justified exceptions.
 - `toon-format` (the TOON project's Python decoder) as a dev dependency on Python 3.10+: tests decode every tool's TOON result and compare it with the JSON result.
