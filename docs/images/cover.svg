@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1000" height="420" fill="#1e1e2e"/>
+  <g font-family="Menlo, monospace" font-size="18">
+    <text x="60" y="120" fill="#f38ba8">Flash.Gordon.S01.1080p.WEB</text>
+    <text x="60" y="160" fill="#f38ba8">Flash Gordon</text>
+    <text x="60" y="200" fill="#f38ba8">Rocky.Jones.Space.Ranger.S01.1080p</text>
+    <text x="490" y="120" fill="#6c7086">→</text><text x="490" y="160" fill="#6c7086">→</text><text x="490" y="200" fill="#6c7086">→</text>
+    <text x="530" y="120" fill="#f9e2af">needs you: 1954 and 1996 both fit</text>
+    <text x="530" y="160" fill="#a6e3a1">Flash Gordon (1954)</text>
+    <text x="530" y="200" fill="#a6e3a1">Rocky Jones, Space Ranger (1954)</text>
+  </g>
+  <text x="60" y="300" fill="#cdd6f4" font-size="44" font-weight="bold">Fixing Plex folder names</text>
+  <text x="60" y="350" fill="#89b4fa" font-size="28">from evidence, not the first search result</text>
+  <text x="60" y="390" fill="#6c7086" font-size="18" font-family="Menlo, monospace">plex-library-tools</text>
+</svg>

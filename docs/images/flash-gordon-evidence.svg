@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="620" fill="#1e1e2e"/>
+  <text x="40" y="58" fill="#cdd6f4" font-size="30" font-weight="bold">A folder named "Flash Gordon": which show is it?</text>
+  <text x="40" y="92" fill="#a6adc8" font-size="19">TVDB and TMDB return several shows with that title. The folder holds 39 episodes of season 1.</text>
+
+  <!-- the folder -->
+  <rect x="40" y="130" width="300" height="200" rx="12" fill="#313244" stroke="#89b4fa" stroke-width="2"/>
+  <text x="62" y="170" fill="#89b4fa" font-size="21" font-weight="bold">Flash Gordon/</text>
+  <text x="62" y="208" fill="#cdd6f4" font-size="18" font-family="Menlo, monospace">Season 1/</text>
+  <text x="82" y="238" fill="#cdd6f4" font-size="16" font-family="Menlo, monospace">S01E01 ... S01E39</text>
+  <text x="62" y="290" fill="#f9e2af" font-size="20" font-weight="bold">39 episodes on disk</text>
+
+  <!-- arrows -->
+  <g stroke="#6c7086" stroke-width="2" fill="none">
+    <path d="M340 230 C 390 230, 390 175, 440 175"/>
+    <path d="M340 230 C 390 230, 390 265, 440 265"/>
+    <path d="M340 230 C 390 230, 390 355, 440 355"/>
+    <path d="M340 230 C 390 230, 390 445, 440 445"/>
+  </g>
+
+  <!-- candidates -->
+  <rect x="440" y="140" width="720" height="70" rx="10" fill="#1f3326" stroke="#a6e3a1" stroke-width="2"/>
+  <text x="462" y="172" fill="#a6e3a1" font-size="21" font-weight="bold">Flash Gordon (1954)  ·  fits  ·  score 65</text>
+  <text x="462" y="198" fill="#bac2de" font-size="16">title +40, exact title +10, season counts fit +5, full seasons +5, in both databases +5</text>
+
+  <rect x="440" y="230" width="720" height="70" rx="10" fill="#3a1f27" stroke="#f38ba8" stroke-width="2"/>
+  <text x="462" y="262" fill="#f38ba8" font-size="21" font-weight="bold">Flash Gordon (1979)  ·  ruled out</text>
+  <text x="462" y="288" fill="#bac2de" font-size="16">39 episodes in season 1 on disk, the show has 16</text>
+
+  <rect x="440" y="320" width="720" height="70" rx="10" fill="#3a1f27" stroke="#f38ba8" stroke-width="2"/>
+  <text x="462" y="352" fill="#f38ba8" font-size="21" font-weight="bold">Flash Gordon (1996)  ·  ruled out</text>
+  <text x="462" y="378" fill="#bac2de" font-size="16">39 episodes in season 1 on disk, the show has 26</text>
+
+  <rect x="440" y="410" width="720" height="70" rx="10" fill="#3a1f27" stroke="#f38ba8" stroke-width="2"/>
+  <text x="462" y="442" fill="#f38ba8" font-size="21" font-weight="bold">Flash Gordon (2007)  ·  ruled out</text>
+  <text x="462" y="468" fill="#bac2de" font-size="16">39 episodes in season 1 on disk, the show has 21</text>
+
+  <!-- rule -->
+  <rect x="40" y="515" width="1120" height="72" rx="10" fill="#313244"/>
+  <text x="62" y="547" fill="#cdd6f4" font-size="19"><tspan font-weight="bold" fill="#a6e3a1">Rename</tspan> only when one show scores 60 or more (50 for anime) and leads the next by 15 points.</text>
+  <text x="62" y="573" fill="#cdd6f4" font-size="19">Otherwise the folder is <tspan font-weight="bold" fill="#f9e2af">needs you</tspan>, with the reason, and nothing changes.</text>
+</svg>
