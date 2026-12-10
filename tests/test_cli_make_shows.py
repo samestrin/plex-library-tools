@@ -41,7 +41,7 @@ def test_a_dry_run_shows_each_show_and_changes_nothing(run, downloads, capsys):
 
 
 def test_verbose_lists_each_move(run, downloads, capsys):
-    run(downloads, "-v")
+    run(downloads, "--verbose")
     assert "    Ashfall.S05E06.mkv -> Ashfall (2014)/Ashfall.S05E06.mkv" in capsys.readouterr().out
 
 

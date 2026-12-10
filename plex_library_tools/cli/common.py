@@ -11,7 +11,9 @@ import dataclasses
 import json
 import logging
 import os
+import re
 import shlex
+import shutil
 import sys
 from pathlib import Path
 from typing import Iterable, List, Optional
@@ -32,7 +34,8 @@ def cache_dir() -> Path:
     return Path.home() / ".cache" / "plex-library-tools"
 
 
-OUTPUT_FLAGS = ("--axi", "--json", "--min", "--full")
+OUTPUT_FLAGS = ("--axi", "--json", "--min", "--full", "--fields")
+FIELDS = ("path", "decided_by", "score", "margin", "chosen", "moves", "skipped")  # extra row fields for --fields
 HUMAN_ONLY = (("no_color", "--no-color"), ("verbose", "--verbose"))  # flags that only change the human output
 OUTPUT_MODES = ("auto", "human", "axi")
 CODE_NAMES = {EXIT_ERROR: "error", EXIT_USAGE: "usage"}
@@ -52,7 +55,8 @@ def output_setting() -> str:
 
 def wants_axi(argv: List[str], args=None) -> bool:
     """AXI output: an output flag was given, or PLT_OUTPUT says axi, or it says auto and stdout is not a terminal."""
-    if any(a in OUTPUT_FLAGS for a in argv) or (args is not None and (args.axi or args.json or args.min or args.full)):
+    if any(a in OUTPUT_FLAGS or a.startswith("--fields=") for a in argv) or (
+            args is not None and (args.axi or args.json or args.min or args.full or args.fields)):
         return True
     try:
         mode = output_setting()
@@ -80,6 +84,16 @@ class ToolParser(argparse.ArgumentParser):
         self._argv = [str(a) for a in (sys.argv[1:] if args is None else args)]
         ns = super().parse_args(self._argv, namespace)
         ns.argv_ = self._argv
+        ns.home_view = ns.path is None  # no folder named: the run on "." also says what the tool is
+        ns.description = self.description
+        if ns.path is None:
+            ns.path = "."
+        if ns.fields is not None:
+            fields = [f.strip() for f in ns.fields.split(",") if f.strip()]
+            bad = [f for f in fields if f not in FIELDS]
+            if bad or not fields:
+                self.error(f"--fields: {', '.join(bad) or 'nothing'} is not one of {', '.join(FIELDS)}")
+            ns.fields = fields
         try:
             output_setting()
         except ValueError as err:
@@ -130,26 +144,40 @@ def emit(args, data: dict, human: Iterable[str] = ()) -> None:
 
 
 def command(args, prog: str, *extra: str) -> str:
-    """The command that was run, with extra flags, for a next step. The output flags are left out, so the
-    next step reads the same in TOON and in JSON."""
-    return shlex.join([prog, *(a for a in getattr(args, "argv_", []) if a not in OUTPUT_FLAGS), *extra])
+    """The command that was run, with extra flags, for a next step. The output flags (and the value of
+    --fields) are left out, so the next step reads the same in TOON and in JSON."""
+    kept, skip = [], False
+    for a in getattr(args, "argv_", []):
+        if skip:
+            skip = False
+        elif a == "--fields":
+            skip = True
+        elif a not in OUTPUT_FLAGS and not a.startswith("--fields="):
+            kept.append(a)
+    return shlex.join([prog, *kept, *extra])
 
 
-def base_parser(prog: str, description: str, path_help: str) -> argparse.ArgumentParser:
-    """The flags every tool has, with the same names, defaults and help."""
+def base_parser(prog: str, description: str, path_help: str, examples: Iterable[str] = ()) -> argparse.ArgumentParser:
+    """The flags every tool has, with the same names, defaults and help; `examples` are full command lines
+    (without the tool's name) shown at the end of --help."""
+    rows = [(".", "a dry run of this folder")] + [tuple(re.split(r"\s{2,}", e.strip(), maxsplit=1)) + ("",) for e in examples] + [
+        ("PATH --execute -y", "make the changes without asking")]
+    width = max(len(row[0]) for row in rows) + 2
+    lines = [f"  {prog} {row[0]:<{width}}# {row[1]}" if row[1] else f"  {prog} {row[0]}" for row in rows]
     parser = ToolParser(
         prog=prog,
         description=description,
-        epilog="Exit codes: 0 done, 1 error, 2 usage error, 3 done but some folders need you.",
+        epilog="Exit codes: 0 done, 1 error, 2 usage error, 3 done but some folders need you.\n\nexamples:\n" + "\n".join(lines),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("path", nargs="?", default=".", help=path_help)
+    parser.add_argument("path", nargs="?", default=None, help=path_help)
     parser.add_argument("--execute", action="store_true", help="make the changes; without it nothing is changed (dry run)")
     parser.add_argument("-y", "--yes", action="store_true", help="with --execute: make the changes without asking")
     parser.add_argument("--report", metavar="PATH", help="write every decision and its reasons as JSON")
     parser.add_argument("--no-color", action="store_true", help="plain output (color is only used on a terminal anyway, and never with NO_COLOR set)")
-    parser.add_argument("-v", "--verbose", action="store_true", help="explain each decision")
+    parser.add_argument("--verbose", action="store_true", help="explain each decision")
     parser.add_argument("--debug", action="store_true", help="also log every request (keys are never shown)")
-    parser.add_argument("--version", action="version", version=f"{prog} {__version__}")
+    parser.add_argument("-v", "-V", "--version", action="version", version=__version__, help="print the version and exit")
     agents = parser.add_argument_group(
         "output for agents (AXI)",
         "A compact TOON result: counts, one row per folder, next steps, and errors on stdout. It is the default when "
@@ -158,13 +186,17 @@ def base_parser(prog: str, description: str, path_help: str) -> argparse.Argumen
     agents.add_argument("--axi", action="store_true", help="AXI output even at a terminal")
     agents.add_argument("--json", action="store_true", help="the AXI result as JSON")
     agents.add_argument("--min", action="store_true", help="only the path of each folder that changes (or would change)")
-    agents.add_argument("--full", action="store_true", help=f"every row, not the first {ROW_LIMIT}")
+    agents.add_argument("--full", action="store_true", help=f"every row and every reason in full, not the first {ROW_LIMIT} rows and {REASON_LIMIT} characters")
+    agents.add_argument("--fields", metavar="LIST", help=f"more row fields, from {', '.join(FIELDS)}")
     return parser
 
 
 def build_parser(prog: str, description: str) -> argparse.ArgumentParser:
     """The show tools' parser: the base flags, then titles, the cache, overrides, keys and the LLM."""
-    parser = base_parser(prog, description, "a library folder (each subfolder is a show) or one show folder (default: .)")
+    parser = base_parser(prog, description, "a library folder (each subfolder is a show) or one show folder (default: .)", (
+        "/mnt/media/TV --verbose           why each folder gets its name",
+        '--set-override "FOLDER" "Name (2004)"   name one folder by hand',
+    ))
     parser.add_argument("--original-title", action="store_true", help="keep the folder's own title instead of the database's title")
     parser.add_argument("--recheck-years", action="store_true", help="also check folders that already have a year (fixed only on a clear result)")
     parser.add_argument("--no-llm", action="store_true", help="never ask the LLM, even if one is set up")
@@ -201,13 +233,6 @@ def override_command(args, prog: str) -> Optional[int]:
     folder = next((f for f in (args.set_override and args.set_override[0], args.get_override, args.delete_override) if f is not None), None)
     if folder is not None and not Overrides.key(folder):
         return fail(args, prog, EXIT_USAGE, "the folder name is empty")
-    axi = getattr(args, "axi_mode", False)
-
-    def missing(name: str) -> int:
-        if axi:
-            return fail(args, prog, EXIT_ERROR, f"no override for {name}", f'Run `{prog} --set-override "{name}" "<name>"` to set one')
-        print(f"no override for {name}")
-        return EXIT_ERROR
 
     store = Overrides(None, prog)
     try:
@@ -216,20 +241,28 @@ def override_command(args, prog: str) -> Optional[int]:
             problem = check_target(target)
             if problem:
                 return fail(args, prog, EXIT_USAGE, problem)
-            store.set(folder, target)
-            data = {"folder": folder, "name": target, "action": "set"}
+            unchanged = store.get(folder) == target
+            if not unchanged:
+                store.set(folder, target)
+            data = {"folder": folder, "name": target, "action": "unchanged" if unchanged else "set"}
             if not has_year(target):
                 data["year"] = "from the databases"
-            emit(args, {"override": data}, [f"override set: {folder} -> {target}" + ("" if has_year(target) else " (year from the databases)")])
+            emit(args, {"override": data}, [f"override {data['action']}: {folder} -> {target}" + ("" if has_year(target) else " (year from the databases)")])
         elif args.get_override:
-            target = store.get(args.get_override)
-            if target is None:
-                return missing(args.get_override)
-            emit(args, {"override": {"folder": args.get_override, "name": target}}, [f"{args.get_override} -> {target}"])
+            name = args.get_override
+            target = store.get(name)
+            if target is None:  # nothing set is an answer, not an error
+                emit(args, {"override": {"folder": name, "name": None}, "help": [f'Run `{prog} --set-override "{name}" "<name>"` to set one']},
+                     [f"no override for {name}"])
+            else:
+                emit(args, {"override": {"folder": name, "name": target}}, [f"{name} -> {target}"])
         elif args.delete_override:
-            if not store.delete(args.delete_override):
-                return missing(args.delete_override)
-            emit(args, {"override": {"folder": args.delete_override, "action": "removed"}}, [f"override removed: {args.delete_override}"])
+            name = args.delete_override
+            if store.delete(name):
+                emit(args, {"override": {"folder": name, "action": "removed"}}, [f"override removed: {name}"])
+            else:  # already gone: the result the command asked for
+                emit(args, {"override": {"folder": name, "action": "none", "note": "no override to remove (no-op)"}},
+                     [f"no override for {name} (nothing to remove)"])
         else:
             entries = store.items()
             emit(args, {"count": len(entries), "file": str(store.path), "overrides": [{"folder": f, "name": t} for f, t in entries]},
@@ -354,9 +387,15 @@ def summary(decisions: List[Decision], noun: str = "folders") -> str:
     return f"{len(decisions)} {noun}: " + (", ".join(parts) if parts else "nothing to do")
 
 
-def _row(decision: Decision) -> dict:
-    reason = decision.reason if len(decision.reason) <= REASON_LIMIT else decision.reason[:REASON_LIMIT - 3] + "..."
-    return {"folder": decision.folder, "status": decision.status, "to": decision.proposed, "reason": reason}
+def _row(decision: Decision, full: bool, fields: Iterable[str]) -> dict:
+    reason = decision.reason
+    if not full and len(reason) > REASON_LIMIT:
+        reason = f"{reason[:REASON_LIMIT]}... (truncated, {len(reason)} chars total)"
+    row = {"folder": decision.folder, "status": decision.status, "to": decision.proposed, "reason": reason}
+    for field in fields:
+        value = getattr(decision, field)
+        row[field] = len(value) if isinstance(value, list) else value  # moves and skipped: how many
+    return row
 
 
 def axi_result(args, prog: str, root: Path, decisions: List[Decision], noun: str, report_error: Optional[str] = None) -> None:
@@ -376,8 +415,13 @@ def axi_result(args, prog: str, root: Path, decisions: List[Decision], noun: str
             counts[status] = n
     rows = sorted(decisions, key=lambda d: ORDER.index(d.status) if d.status in ORDER else len(ORDER))
     shown = rows if args.full else rows[:ROW_LIMIT]
-    data = {"tool": prog, "version": __version__, "path": str(root), "dry_run": not args.execute, "counts": counts,
-            "folders": [_row(d) for d in shown]}
+    data = {}
+    if getattr(args, "home_view", False):  # no folder named: say what the tool is before the result
+        data["bin"] = executable()
+        data["description"] = (getattr(args, "description", None) or "").split(". ")[0].rstrip(".") + "."
+    data.update({"tool": prog, "version": __version__, "path": str(root), "dry_run": not args.execute, "counts": counts,
+                 "folders": [_row(d, args.full, args.fields or ()) for d in shown]})
+    cut = not args.full and any(len(d.reason) > REASON_LIMIT for d in shown)
     if len(shown) < len(rows):
         data["shown"] = f"{len(shown)} of {len(rows)}"
     if report_error:
@@ -393,11 +437,24 @@ def axi_result(args, prog: str, root: Path, decisions: List[Decision], noun: str
         steps.append(f"Fix the {waiting} {noun if waiting != 1 else noun.rstrip('s')} that need{'s' if waiting == 1 else ''} you by hand, then run `{command(args, prog)}` again")
     if len(shown) < len(rows):
         steps.append(f"Run `{command(args, prog, '--full')}` to see all {len(rows)} {noun}")
+    elif cut:
+        steps.append(f"Run `{command(args, prog, '--full')}` to see every reason in full")
     if not decisions:
         steps.append(f"No {noun} found in {root}; run `{prog} <folder>` on the library folder")
     if steps:
         data["help"] = steps
     print(json.dumps(data, ensure_ascii=False) if args.json else toon.encode(data))
+
+
+def executable() -> str:
+    """The path of the running tool, with the home folder as ~. A bare name (a tool started through PATH with
+    argv[0] set to its name) is looked up on PATH, not taken as a file in the current folder."""
+    name = sys.argv[0] if sys.argv and sys.argv[0] else ""
+    if name and os.sep not in name:
+        name = shutil.which(name) or name
+    path = str(Path(name).resolve()) if name and os.sep in name else str(Path(sys.executable).resolve())
+    home = str(Path.home())
+    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
 def exit_code(decisions: List[Decision]) -> int:

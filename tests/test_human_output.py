@@ -15,7 +15,7 @@ def test_the_human_output_is_unchanged(tmp_path, tmp_path_factory, monkeypatch, 
     monkeypatch.setattr(runner.sys.stdin, "isatty", lambda: False, raising=False)
     for name in ("Saltmere (2021)", "Lowtide (2016)", "Some Movie", "2016/Lowtide (2016)"):
         (tmp_path / name).mkdir(parents=True)
-    assert make_movie_years.main([str(tmp_path), "-v"]) == 3
+    assert make_movie_years.main([str(tmp_path), "--verbose"]) == 3
     captured = capsys.readouterr()
     assert captured.out == GOLDEN and captured.err == ""
 
@@ -28,5 +28,5 @@ def test_the_terminal_output_of_errors_and_overrides_is_unchanged(tmp_path, tmp_
     assert capsys.readouterr() == ("", f"plex_correct_dirs: {tmp_path / 'missing'} is not a folder\n")
     assert tv.main(["--set-override", "Qwzx Show", "Qwzx Show"]) == 0
     assert capsys.readouterr().out == "override set: Qwzx Show -> Qwzx Show (year from the databases)\n"
-    assert tv.main(["--get-override", "Missing"]) == 1
+    assert tv.main(["--get-override", "Missing"]) == 0  # nothing set is an answer, not an error
     assert capsys.readouterr() == ("no override for Missing\n", "")

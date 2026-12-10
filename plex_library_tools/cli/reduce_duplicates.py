@@ -25,7 +25,10 @@ DESCRIPTION = (
 
 
 def build_parser():
-    parser = common.base_parser(PROG, DESCRIPTION, "a library folder, or one show or movie folder (default: .)")
+    parser = common.base_parser(PROG, DESCRIPTION, "a library folder, or one show or movie folder (default: .)", (
+        "/mnt/media/Anime --library anime --verbose   which copy stays and why",
+        "/mnt/media/TV --censor uncensored,untagged,censored --rank-by censor  uncensored copies win first",
+    ))
     group = parser.add_argument_group("Duplicates")
     group.add_argument("--library", choices=("tv", "anime", "movies"), default="tv",
                        help="the kind of library; it picks the language order (default: tv)")

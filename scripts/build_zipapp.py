@@ -26,6 +26,20 @@ TOOLS = {
 }
 
 
+# The version flags answer before the tool's modules load (AXI: agents check --version often). The package's
+# __init__ is a leaf module that only sets __version__.
+MAIN = """import sys
+
+if sys.argv[1:] in (["-v"], ["-V"], ["--version"]):
+    from plex_library_tools import __version__
+    print(__version__)
+    sys.exit(0)
+from {module} import {function} as main
+
+sys.exit(main())
+"""
+
+
 def build(out: Path) -> list:
     out.mkdir(parents=True, exist_ok=True)
     built = []
@@ -35,7 +49,7 @@ def build(out: Path) -> list:
             stage = Path(tmp) / "app"
             shutil.copytree(ROOT / "plex_library_tools", stage / "plex_library_tools",
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-            (stage / "__main__.py").write_text(f"import sys\nfrom {module} import {function or 'main'} as main\n\nsys.exit(main())\n", encoding="utf-8")
+            (stage / "__main__.py").write_text(MAIN.format(module=module, function=function or "main"), encoding="utf-8")
             target = out / f"{name}.pyz"
             zipapp.create_archive(stage, target, interpreter="/usr/bin/env python3", compressed=True)
             built.append(target)

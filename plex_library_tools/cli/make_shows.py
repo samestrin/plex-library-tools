@@ -18,7 +18,8 @@ DESCRIPTION = (
 
 
 def build_parser():
-    return common.base_parser(PROG, DESCRIPTION, "the folder that holds the releases and show folders (default: .)")
+    return common.base_parser(PROG, DESCRIPTION, "the folder that holds the releases and show folders (default: .)",
+                              ("/mnt/downloads --verbose         every release that would move",))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
