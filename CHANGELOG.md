@@ -7,7 +7,8 @@ All notable changes to plex-library-tools are documented in this file. The forma
 ### Changed
 
 - README: the "Built for scripts" Why bullet is now "Built for pipelines, not clicks": most Plex media managers are GUI apps, and these tools are quick commands to chain into a pipeline.
-- `docs/demo/downloads.gif` (recorded from `docs/demo/downloads.tape` with VHS), `docs/images/flash-gordon-evidence.png` and `docs/images/cover.png`: images for a blog post about the tools. Every name in them is made up or from the sample library.
+- README: the plex-library-tools logo at the top, in black and white versions for light and dark themes, like the other tools in the series.
+- `docs/demo/downloads.gif` (recorded from `docs/demo/downloads.tape` with VHS), `docs/images/flash-gordon-evidence.png`, `docs/images/cover.jpg` and `docs/images/cover-devto.jpg`: images for a blog post about the tools. `cover.jpg` (1280x640) is also the GitHub social preview. Every name in them is made up or from the sample library.
 
 ## [0.7.1] - 2026-12-10
 

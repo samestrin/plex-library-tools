@@ -1,4 +1,9 @@
-# plex-library-tools
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/plex-library-tools-logo-white.png">
+  <img src="docs/images/plex-library-tools-logo-black.png" alt="plex-library-tools logo" width="480">
+</picture>
+
+---
 
 Command-line tools for large Plex libraries: fix folder names by looking each show up in TVDB, TMDB and AniList (with an optional LLM to choose between close matches), sort episodes into season folders, set aside duplicate copies, and leave a folder alone when the answer is not clear.
 
