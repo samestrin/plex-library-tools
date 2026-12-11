@@ -2,7 +2,8 @@
 
 Videos anywhere in a show folder move to `Season N/` (an existing `Season 01` or
 `Specials` folder is used). Samples stay, subtitles go with their episode, and a
-folder that holds only archives is flagged. Nothing is written over or deleted.
+folder that holds only archives is flagged. Nothing is written over or deleted;
+only a folder that the moves left empty is removed.
 """
 
 from __future__ import annotations
@@ -183,3 +184,23 @@ def apply_moves(decision: Decision, base: Optional[Path] = None) -> None:
             move_no_replace(src, dst)
         except OSError as err:
             raise OSError(err.errno, f"{done} of {len(decision.moves)} files were moved; {move['to']}: {err.strerror or err}") from err
+
+
+def remove_emptied(decision: Decision, root: Path) -> None:
+    """Remove the folders the moves left empty, up to (not including) the decision's own folder."""
+    top = Path(decision.path)
+    emptied = {(Path(root) / m["from"]).parent for m in decision.moves}
+    for folder in sorted(emptied, key=lambda p: len(p.parts), reverse=True):
+        while folder != top and top in folder.parents:
+            try:
+                folder.rmdir()  # only an empty folder can be removed
+            except OSError:
+                break
+            folder = folder.parent
+
+
+def apply_seasons(decision: Decision, base: Optional[Path] = None) -> None:
+    """Make the moves, then remove the release folders they left empty."""
+    root = Path(base) if base is not None else Path(decision.path)
+    apply_moves(decision, root)
+    remove_emptied(decision, root)

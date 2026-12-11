@@ -151,3 +151,40 @@ def test_the_move_itself_never_replaces_a_file(make_show, monkeypatch):
     with pytest.raises(OSError):
         apply_moves(decision)
     assert (show / "Season 1" / "Show.S01E01.mkv").read_text() == "keep" and (show / "Show.S01E01.mkv").exists()
+
+
+def test_the_tool_removes_the_release_folders_its_moves_left_empty(make_show):
+    from plex_library_tools.seasons import apply_seasons
+
+    show = make_show("Show", [
+        "Show.S01.GRP/Show.S01E01.mkv",
+        "Show.S01.GRP/Subs/Show.S01E01/2_English.srt",
+        "Show.S02.GRP/Show.S02E01.mkv",
+        "Show.S02.GRP/release.nfo",
+    ])
+    apply_seasons(plan_show(show))
+    assert (show / "Season 1" / "Show.S01E01.mkv").is_file()
+    assert not (show / "Show.S01.GRP").exists()  # empty after the moves, Subs/ included
+    assert (show / "Show.S02.GRP" / "release.nfo").is_file()  # a folder with a file left in it stays
+    assert (show / "Season 2" / "Show.S02E01.mkv").is_file()
+
+
+def test_a_season_folder_and_the_show_folder_are_never_removed(make_show, tmp_path):
+    from plex_library_tools.seasons import apply_seasons
+
+    show = make_show("Show", ["Season 5/Show.S01E01.mkv"])
+    (show / "Season 2").mkdir()
+    apply_seasons(plan_show(show))
+    assert (show / "Season 1" / "Show.S01E01.mkv").is_file()
+    assert not (show / "Season 5").exists()  # emptied by the move
+    assert (show / "Season 2").is_dir()  # empty before the run: not ours to remove
+    assert show.is_dir()
+
+
+def test_folders_are_removed_relative_to_the_given_base(make_show):
+    from plex_library_tools.seasons import apply_seasons
+
+    show = make_show("Show", ["Show.S01.GRP/Show.S01E01.mkv"])
+    library = show.parent
+    apply_seasons(plan_show(show, library), library)
+    assert not (show / "Show.S01.GRP").exists() and (show / "Season 1" / "Show.S01E01.mkv").is_file()
