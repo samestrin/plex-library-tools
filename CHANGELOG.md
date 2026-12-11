@@ -4,6 +4,8 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-11
+
 ### Added
 
 - `--review` in `plex_correct_tv_dirs`, `plex_correct_anime_dirs`, `plex_make_seasons`, `plex_make_all_seasons` and `plex_reduce_duplicates`: with `--execute` at a terminal, each folder that needs you and has choices gets a question (the candidate shows, keep every copy or the larger one, which copy stays). A skipped folder still needs you; a show you pick is saved as an override. It is refused with AXI output, without `--execute`, and with no terminal.
@@ -157,7 +159,8 @@ Releases before 0.6.0 were made in a private repository and are not published; t
 - A local SQLite cache (`~/.cache/plex-library-tools/cache.db`): searches for 7 days, empty searches for 1 day, details for 30 days; expired entries are removed, and an episode list that could not be read to the end is never cached or trusted.
 - Keys are read from the command line, the environment, `./.env`, `~/.config/plex-library-tools/.env`, then `~/.media-library-tools/.env` (the old tools' file). Quoted values and ` # comments` after a value are understood.
 
-[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/samestrin/plex-library-tools/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/samestrin/plex-library-tools/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/samestrin/plex-library-tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/samestrin/plex-library-tools/compare/v0.6.0...v0.7.0
