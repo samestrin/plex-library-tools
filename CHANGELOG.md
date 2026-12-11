@@ -4,6 +4,8 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-10
+
 ### Added
 
 - `plex_correct_dirs --no-resolution` (or `PLT_DIRS_RESOLUTION=no`): leave the resolution out of the clean name (`Movie Name (2020)`), and take a bracketed one off a name that is otherwise clean. `--resolution` turns it back on for one run. The default is unchanged (`Movie Name (2020) [1080p]`). A bad value is a usage error (exit 2).
@@ -145,7 +147,8 @@ Releases before 0.6.0 were made in a private repository and are not published; t
 - A local SQLite cache (`~/.cache/plex-library-tools/cache.db`): searches for 7 days, empty searches for 1 day, details for 30 days; expired entries are removed, and an episode list that could not be read to the end is never cached or trusted.
 - Keys are read from the command line, the environment, `./.env`, `~/.config/plex-library-tools/.env`, then `~/.media-library-tools/.env` (the old tools' file). Quoted values and ` # comments` after a value are understood.
 
-[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/samestrin/plex-library-tools/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/samestrin/plex-library-tools/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/samestrin/plex-library-tools/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/samestrin/plex-library-tools/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/samestrin/plex-library-tools/releases/tag/v0.6.0
