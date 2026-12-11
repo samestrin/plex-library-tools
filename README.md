@@ -1,4 +1,9 @@
-# plex-library-tools
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/plex-library-tools-logo-white.png">
+  <img src="docs/images/plex-library-tools-logo-black.png" alt="plex-library-tools logo" width="480">
+</picture>
+
+---
 
 Command-line tools for large Plex libraries: fix folder names by looking each show up in TVDB, TMDB and AniList (with an optional LLM to choose between close matches), sort episodes into season folders, set aside duplicate copies, and leave a folder alone when the answer is not clear.
 
@@ -9,7 +14,7 @@ Command-line tools for large Plex libraries: fix folder names by looking each sh
 - **A large library is too big to fix inside Plex.** Plex fixes a wrong match one show at a time, by hand, and never renames or moves your files. These tools work on the folders themselves: a whole library, one show, or one season, in one command.
 - **Plex matches by folder name, so a wrong name means a wrong show.** A remake and its original share a name, so a folder with no year can match either one. Each tool reads the folder's own evidence (season and episode numbers, episode titles, years in release names) and checks it against TVDB, TMDB and AniList: a folder holding 39 episodes of season 1 cannot be a remake whose season 1 has 21. A folder is renamed only when one show clearly fits; otherwise it is listed as "needs you", with the reason, and left as it is.
 - **Nothing changes until you say so, and nothing is lost.** Every run is a dry run until you add `--execute`. `--report` saves each folder's evidence and the shows that were ruled out, `--set-override` sets a folder's name by hand for every later run, and no tool writes over or deletes a file: extra copies go to a trash folder.
-- **Built for scripts.** Every tool takes the same flags, `-y` skips the question, and the exit code tells a script what happened (3 means some folders need you). Only the Python 3.9 standard library is used, so one file per tool in `/usr/local/bin` is enough for a cron job on a NAS.
+- **Built for pipelines, not clicks.** Most Plex media managers are GUI apps that you click through. These are quick commands: every tool takes the same flags, `-y` skips the question, and the exit code tells a script what happened (3 means some folders need you), so you can chain them into a pipeline and run it from cron. Only the Python 3.9 standard library is used, so one file per tool in `/usr/local/bin` is enough for a cron job on a NAS.
 - **An LLM can help, but never decides alone.** An optional LLM (any OpenAI-compatible server, local or not) may choose between close matches, asked twice with the list reversed, or suggest other titles to search when no show has the folder's title. It can only pick a show the databases returned; the evidence still decides.
 
 ## Install

@@ -8,6 +8,12 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 - `plex_correct_dirs --no-resolution` (or `PLT_DIRS_RESOLUTION=no`): leave the resolution out of the clean name (`Movie Name (2020)`), and take a bracketed one off a name that is otherwise clean. `--resolution` turns it back on for one run. The default is unchanged (`Movie Name (2020) [1080p]`). A bad value is a usage error (exit 2).
 
+### Changed
+
+- README: the "Built for scripts" Why bullet is now "Built for pipelines, not clicks": most Plex media managers are GUI apps, and these tools are quick commands to chain into a pipeline.
+- README: the plex-library-tools logo at the top, in black and white versions for light and dark themes, like the other tools in the series.
+- `docs/demo/downloads.gif` (recorded from `docs/demo/downloads.tape` with VHS), `docs/images/flash-gordon-evidence.png`, `docs/images/cover.jpg` and `docs/images/cover-devto.jpg`: images for a blog post about the tools. `cover.jpg` (1280x640) is also the GitHub social preview. Every name in them is made up or from the sample library.
+
 ### Fixed
 
 - `plex_make_seasons` and `plex_make_all_seasons` remove the release folders their moves leave empty (`Show.S01.1080p/` and its empty `Subs/`). They were left behind as empty folders inside the show. A folder with anything left in it stays, and the show folder is never removed. `plex_make_movie_extras` uses the same code to remove its emptied extras folders.
