@@ -191,6 +191,11 @@ def base_parser(prog: str, description: str, path_help: str, examples: Iterable[
     return parser
 
 
+def add_review(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--review", action="store_true",
+                        help="with --execute at a terminal: for each folder that needs you, choose what to do (or skip it)")
+
+
 def build_parser(prog: str, description: str) -> argparse.ArgumentParser:
     """The show tools' parser: the base flags, then titles, the cache, overrides, keys and the LLM."""
     parser = base_parser(prog, description, "a library folder (each subfolder is a show) or one show folder (default: .)", (
@@ -202,6 +207,7 @@ def build_parser(prog: str, description: str) -> argparse.ArgumentParser:
     parser.add_argument("--no-llm", action="store_true", help="never ask the LLM, even if one is set up")
     parser.add_argument("--no-cache", action="store_true", help="do not read or write the local cache")
     parser.add_argument("--clear-cache", action="store_true", help="empty the local cache before the run")
+    add_review(parser)
     overrides = parser.add_argument_group(
         "overrides",
         "A folder name you set by hand always wins over the databases. These commands run alone and need no path or key.",
@@ -349,7 +355,9 @@ def print_decision(decision: Decision, verbose: bool, color: bool = False) -> No
     elif decision.status in CHANGES:
         target = decision.moves[0]["to"] if len(decision.moves) == 1 else decision.proposed
         line = f"{label} {decision.folder} -> {target}"
-        if decision.score is not None:
+        if decision.decided_by == "you":
+            line += "  (your choice)"
+        elif decision.score is not None:
             line += f"  (score {decision.score:g})"
     else:
         line = f"{label} {decision.folder}: {decision.reason}"

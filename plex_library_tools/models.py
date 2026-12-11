@@ -75,6 +75,9 @@ class Decision:
     suggested: List[str] = field(default_factory=list)  # titles the LLM suggested and the tool searched
     moves: List[dict] = field(default_factory=list)  # files a tool moves: {"from": ..., "to": ...}, relative to the report's path
     skipped: List[dict] = field(default_factory=list)  # files a tool leaves where they are: {"file": ..., "reason": ...}
+    # What --review can offer when the folder needs you: {"status": "move" or "rename", "moves": [...] made with any
+    # answer, "questions": [{"question": ..., "options": [{"label": ..., "moves": [...], "proposed": ...}]}]}.
+    choices: Optional[dict] = None
 
 
 @dataclass

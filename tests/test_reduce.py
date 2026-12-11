@@ -124,7 +124,6 @@ def test_a_short_copy_always_loses(lib):
 
 @pytest.mark.parametrize("files,reason", [
     ({"Show/Show.S01E01.a.mkv": media(), "Show/Show.S01E01.b.mkv": None}, "S01E01: Show/Show.S01E01.b.mkv could not be read with ffprobe"),
-    ({"Show/Show.S01E01.a.mkv": media(), "Show/Show.S01E01.b.mkv": media()}, "S01E01: the copies are equal"),
     ({"Show/Show.S01E01.a.mkv": media(audio=("ja",)), "Show/Show.S01E01.b.mkv": media(audio=(None,))},
      "S01E01: the audio language of Show/Show.S01E01.b.mkv is not known"),
     ({"Show/Show.S01E01E02.mkv": media(), "Show/Show.S01E01.mkv": media(), "Show/Show.S01E02.mkv": media()},
@@ -369,7 +368,7 @@ def test_the_new_rules_are_off_by_default():
 
 def test_uncensored_beats_censored_only_when_the_order_is_set(lib):
     files = {"Show/Show.S01E01.Censored.720p.mkv": media(height=720), "Show/Show.S01E01.Uncensored.720p.mkv": media(height=720)}
-    assert show(lib, files).reason == "S01E01: the copies are equal"
+    assert list(moved(show(lib, files))) == ["Show/Show.S01E01.Uncensored.720p.mkv"]  # off: equal, the shortest name stays
     assert list(moved(show(lib, files, replace(TV, censor=CENSOR)))) == ["Show/Show.S01E01.Censored.720p.mkv"]
 
 
@@ -386,7 +385,7 @@ def test_the_rank_order_decides_between_resolution_and_censor(lib):
 def test_the_source_order_ranks_each_source(lib):
     best_first = ["BluRay", "WEB-DL", "WEBRip", "HDTV", "XviD"]  # XviD names no source: it ranks last
     files = {f"Show/Show.S01E01.{n}.mkv": media() for n in best_first}
-    assert show(lib, files).status == "needs_you"
+    assert show(lib, files).skipped[0]["file"] == "Show/Show.S01E01.HDTV.mkv"  # off: equal, the shortest name stays
     decision = show(lib, files, replace(TV, sources=SOURCES))
     assert decision.skipped[0]["file"] == "Show/Show.S01E01.BluRay.mkv"
     for rel in files:
@@ -505,3 +504,28 @@ def test_parts_of_a_movie_are_ok(lib):
     root = lib({"Movie (2020)/Movie.2020.cd1.mkv": media(), "Movie (2020)/Movie.2020.cd2.mkv": media()})
     decision = plan_movie(root / "Movie (2020)", root, root / ".plex_trash", TV, lib.probe)
     assert (decision.status, decision.reason) == ("ok", "the videos are parts of one movie")
+
+
+def test_copies_that_tie_keep_the_shortest_name(lib):
+    decision = show(lib, {"Show/Show.S01E01.1.mkv": media(), "Show/Show.S01E01.mkv": media(), "Show/Show.S01E01.b.mkv": media(height=720)})
+    assert decision.status == "move"
+    assert decision.skipped[0]["file"] == "Show/Show.S01E01.mkv"
+    assert sorted(moved(decision)) == ["Show/Show.S01E01.1.mkv", "Show/Show.S01E01.b.mkv"]
+
+
+def test_a_problem_with_nothing_to_choose_offers_no_review(lib):
+    files = {"Show/Show.S01E01E02.mkv": media(), "Show/Show.S01E01.mkv": media(), "Show/Show.S01E02.mkv": media(),
+             "Show/Show.S01E05.a.mkv": media(audio=("ja",)), "Show/Show.S01E05.b.mkv": media(audio=(None,))}
+    decision = show(lib, files)
+    assert decision.status == "needs_you" and decision.choices is None
+
+
+def test_a_language_problem_offers_each_copy(lib):
+    decision = show(lib, {"Show/Show.S01E05.a.mkv": media(audio=("ja",)), "Show/Show.S01E05.b.mkv": media(audio=(None,)),
+                          "Show/Show.S01E06.720p.mkv": media(height=720), "Show/Show.S01E06.mkv": media()})
+    assert decision.status == "needs_you"
+    assert decision.choices["moves"] == [{"from": "Show/Show.S01E06.720p.mkv", "to": ".plex_trash/Show/Show.S01E06.720p.mkv"}]
+    question = decision.choices["questions"][0]
+    assert question["question"] == "S01E05: the audio language of Show/Show.S01E05.b.mkv is not known"
+    assert [o["label"].split(" (")[0] for o in question["options"]] == ["keep Show.S01E05.a.mkv", "keep Show.S01E05.b.mkv"]
+    assert question["options"][0]["moves"] == [{"from": "Show/Show.S01E05.b.mkv", "to": ".plex_trash/Show/Show.S01E05.b.mkv"}]

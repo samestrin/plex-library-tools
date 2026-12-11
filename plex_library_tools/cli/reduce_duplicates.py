@@ -29,6 +29,7 @@ def build_parser():
         "/mnt/media/Anime --library anime --verbose   which copy stays and why",
         "/mnt/media/TV --censor uncensored,untagged,censored --rank-by censor  uncensored copies win first",
     ))
+    common.add_review(parser)
     group = parser.add_argument_group("Duplicates")
     group.add_argument("--library", choices=("tv", "anime", "movies"), default="tv",
                        help="the kind of library; it picks the language order (default: tv)")
