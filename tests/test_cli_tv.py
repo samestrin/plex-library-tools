@@ -431,3 +431,33 @@ def test_an_override_changes_a_folder_that_already_has_a_year(home, cli, make_sh
     tv.main(["--set-override", "Show (2020)", "Show (2021)"])
     assert cli(make_show("Show (2020)", ["S01E01.mkv"])) == 0
     assert "[WOULD RENAME] Show (2020) -> Show (2021)" in capsys.readouterr().out
+
+
+def test_review_asks_which_show_renames_and_saves_the_override(cli, library, monkeypatch, capsys):
+    answers = iter(["9", "2"])  # a number out of range is asked again
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    assert cli(library, "--execute", "-y", "--review", tty=True) == 0
+    out = capsys.readouterr().out
+    assert "Which show is this folder?" in out and "    1) Captain Meridian (" in out and "    s) skip this folder" in out
+    renamed = [p.name for p in library.iterdir() if p.name.startswith("Captain Meridian (")]
+    assert len(renamed) == 1
+    assert f"[RENAMED] Captain Meridian -> {renamed[0]}  (your choice)" in out
+    capsys.readouterr()
+    assert cli("--list-overrides") == 0
+    assert renamed[0] in capsys.readouterr().out
+
+
+def test_review_skip_leaves_the_folder_to_you(cli, library, monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda prompt: "s")
+    assert cli(library, "--execute", "-y", "--review", tty=True) == 3
+    assert (library / "Captain Meridian").exists()
+
+
+@pytest.mark.parametrize("argv,tty,text", [
+    (["--review"], True, "--review needs --execute"),
+    (["--execute", "-y", "--review"], False, "--review needs a terminal"),
+])
+def test_review_needs_execute_and_a_terminal(cli, library, capsys, argv, tty, text):
+    assert cli(library, *argv, tty=tty) == 2
+    assert text in capsys.readouterr().err
+    assert (library / "Starhold Keldar").exists()

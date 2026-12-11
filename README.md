@@ -202,7 +202,7 @@ plex_make_shows /mnt/downloads --verbose
 
 ### Season folders
 
-`plex_make_seasons` works on one show folder; `plex_make_all_seasons` works on each show folder in a library. Both take only the shared flags.
+`plex_make_seasons` works on one show folder; `plex_make_all_seasons` works on each show folder in a library. Besides the shared flags, both take `--preserve-best`, `--library` and `--review` (below).
 
 ```sh
 plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
@@ -219,7 +219,10 @@ plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
 - The season comes from the file name (`S05E06`, `5x06`); a video in a release folder (`Ashfall.S05.1080p/`) moves out of it too. A video with no season number stays, and `--verbose` lists it. A new folder is `Season 5`; a `Season 05` or `Specials` folder the show already has is used.
 - Subtitles go with their episode: a subtitle named after it, one in a folder named after it (renamed so Plex finds it, as above), or one with its own season number.
 - Samples stay where they are. A show folder with archives (`.rar`, `.r00`, `.zip`, `.7z`) and no video is `[ARCHIVES ONLY]`: extract them first.
-- A clash leaves the whole show folder as it is (needs you); nothing is written over.
+- When two files would get the same name (two downloads of one episode, or a file already in the season folder):
+  - A copy that is byte for byte the same as the other moves to `.plex_trash`, with its folders; the shortest path stays (`Show.S01E01.mkv`, not the `.1` re-download).
+  - With `--preserve-best`, the copies are ranked by the `plex_reduce_duplicates` rules (and its settings for `--library`, `tv` by default); the best stays, and the others move to `.plex_trash`. It needs `ffprobe`.
+  - Any other clash leaves the whole show folder as it is (needs you); nothing is written over. `--review` then asks whether to keep every copy (the others get `_1`, `_2`, like the old scripts) or the larger one.
 - With `--execute`, a release folder the moves leave empty (`Ashfall.S05.1080p/`, with its empty `Subs/`) is removed. A folder with anything left in it, such as an `.nfo` or a sample, stays.
 
 ### Movie years
@@ -294,7 +297,9 @@ The 1080p copy of S01E02 is lost because it is only 1 second long. The best copy
    - `resolution`: the highest resolution. `--rank-by resolution` puts it first: then Gloam keeps the 1080p German copy.
    - `censor`: only with `--censor ORDER`, such as `uncensored,untagged,censored` (from `UNCENSORED`, `Unc` or `Censored` in the name).
    - `source`: only with `--sources ORDER`, such as `bluray,web-dl,webrip,hdtv`; a source left out, or a name with no source, ranks after the listed ones.
-3. Then has HDR, then HEVC or AV1, then is the bigger file. If the copies are still equal, the folder needs you.
+3. Then has HDR, then HEVC or AV1, then is the bigger file. Copies that are still equal are the same to you: the shortest path stays (`Show.S01E01.mkv`, not `Show.S01E01.1.mkv`).
+
+When the rules cannot tell (no `ffprobe`, a copy it cannot read, or an untagged audio language while another copy has a language that is not yours), the folder needs you. `--review` then asks which copy stays.
 
 The censorship and source tags are read from the release tags after the title (from the episode, season, year or resolution tag on), so a show named "Web" or "Unc" is never read as a tag. With both orders set and censorship first:
 
@@ -351,6 +356,7 @@ The first group is shared by every tool, with the same meaning. The rest belong 
 | `--verbose` | Explain each decision. |
 | `--debug` | Also log every request; keys are never shown. |
 | `-v`, `-V`, `--version` | Print the version, such as `0.7.0`. |
+| `--review` | With `--execute` at a terminal: for each folder that needs you and has choices, ask what to do (a number), or `s` to skip it. Your choice is made like any other change; for a show tool it is also saved as an override. Ctrl-D stops the questions. In `plex_correct_tv_dirs`, `plex_correct_anime_dirs`, `plex_make_seasons`, `plex_make_all_seasons` and `plex_reduce_duplicates`. |
 | `--axi`, `--json`, `--min`, `--full`, `--fields LIST` | AXI output for agents: TOON, the same as JSON, only the changed paths, every row and full reasons, more row fields (see [Output and exit codes](#output-and-exit-codes)). |
 | `--original-title` | Keep the folder's own title (`Tokaren (2024)`) instead of the database's (`Tōkaren (2024)`). This is the folder's title, not the show's title in its original language. |
 | `--recheck-years` | Also check folders that already have a year; such a folder is renamed only on a clear result, and then also gets the database's title unless `--original-title` is given. |
@@ -463,7 +469,7 @@ When TVDB and TMDB give different years, TMDB's is used, as Plex shows it; the o
 ## Limits
 
 - Files and folders are moved, but episode files are never renamed (only a subtitle taken out of a `Subs/<episode>/` folder gets the episode's name). Nothing is deleted or written over.
-- `plex_reduce_duplicates` guesses a show's original language from its copies: when no copy has audio in another language, it can't tell a dub from the original, so the resolution decides.
+- `plex_reduce_duplicates` guesses a show's original language from its copies: when no copy has audio in another language (untagged audio included), it can't tell a dub from the original, so the resolution decides.
 - `plex_reduce_duplicates` shows only the first problem of a folder that needs you, and one undecided episode keeps the whole show folder as it is.
 - `plex_make_shows` groups by the title in the name: `Kougeki no Kyoshin` and `Siege of Colossi` (one show's romaji and English titles) stay two shows.
 - AniList entries are never paired with TMDB or TVDB (AniList has no IDs for them); the same name and year from both count as one name.

@@ -2,9 +2,10 @@
 
 The best copy plays to the end, then wins on your language order, resolution, censorship
 and source (in the order you choose; censorship and source only when you set an order for
-them), then on HDR, codec and size. When the files cannot tell (no ffprobe, an unreadable
-copy, an unknown language that must decide, or a tie), the folder needs you and nothing
-moves. Losing copies move to a trash folder; nothing is deleted.
+them), then on HDR, codec and size. Copies that tie on every rule are the same to you: the
+first (the shortest path) stays. When the files cannot tell (no ffprobe, an unreadable copy,
+or an unknown language that must decide), the folder needs you and nothing moves; --review
+can then ask which copy stays. Losing copies move to a trash folder; nothing is deleted.
 """
 
 from __future__ import annotations
@@ -408,25 +409,53 @@ def _decide(folder: Path, root: Path, trash: Path, settings: Settings, probe, gr
     def tell(label: str, text: str) -> str:
         return f"{label}: {text}" if label else text
 
+    questions: List[dict] = []
+    open_ended = bool(problems)  # a problem with nothing to choose from (a multi-episode file) cannot be reviewed
+
+    def to_trash(copy: Copy) -> Optional[List[Dict[str, str]]]:
+        """The moves that put a copy and its subtitles in the trash; None when a target exists."""
+        found = []
+        for path in [copy.path, *copy.sidecars]:
+            rel = path.relative_to(root).as_posix()
+            target = f"{prefix}/{rel}"
+            if os.path.lexists(Path(root, target)):
+                return None
+            found.append({"from": rel, "to": target})
+        return found
+
     for label, group in groups:
         try:
-            best, others = _best(group, settings, probe)
+            best, others, tied = _best(group, settings, probe)
         except _Problem as err:
             problems.append(tell(label, str(err)))
+            options = []
+            for keep in sorted(group, key=lambda c: c.rel):
+                trashed = [to_trash(o) for o in group if o is not keep]
+                if any(t is None for t in trashed):
+                    options = []
+                    break
+                options.append({"label": f"keep {keep.local} ({_size(keep.path)})", "moves": [m for t in trashed for m in t]})
+            if options:
+                questions.append({"question": tell(label, str(err)), "options": options})
+            else:
+                open_ended = True
             continue
         kept.append({"file": best.rel, "reason": f"kept {label + ' ' if label else ''}{_describe(best, settings)}; "
-                                                f"trash {', '.join(_describe(o, settings) for o in others)}"})
+                                                f"trash {', '.join(_describe(o, settings) for o in others)}"
+                                                + ("; the copies are equal, the first stays" if tied else "")})
         for loser in others:
             losers += 1
-            for path in [loser.path, *loser.sidecars]:
-                rel = path.relative_to(root).as_posix()
-                target = f"{prefix}/{rel}"
-                if os.path.lexists(Path(root, target)):
-                    problems.append(tell(label, f"{target} already exists"))
-                moves.append({"from": rel, "to": target})
+            trashed = to_trash(loser)
+            if trashed is None:
+                problems.append(tell(label, f"{prefix}/{loser.rel} already exists"))
+                open_ended = True
+                continue
+            moves.extend(trashed)
     if problems:
         decision.status = "needs_you"
         decision.reason = problems[0] + (f" (and {len(problems) - 1} more)" if len(problems) > 1 else "")
+        if questions and not open_ended:
+            decision.choices = {"status": "move", "moves": moves, "questions": questions}
         return decision
     if moves:
         decision.status, decision.moves, decision.skipped = "move", moves, kept
@@ -436,6 +465,18 @@ def _decide(folder: Path, root: Path, trash: Path, settings: Settings, probe, gr
 
 class _Problem(Exception):
     pass
+
+
+def _size(path: Path) -> str:
+    try:
+        size = path.stat().st_size
+    except OSError:
+        return "size unknown"
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size} {unit}" if unit == "bytes" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size} bytes"
 
 
 def _describe(copy: Copy, settings: Settings) -> str:
@@ -448,8 +489,14 @@ def _describe(copy: Copy, settings: Settings) -> str:
     return " ".join(words) + (" (short)" if copy.short else "")
 
 
-def _best(group: List[Copy], settings: Settings, probe) -> Tuple[Copy, List[Copy]]:
-    """The copy that beats every other one, and the others."""
+def first(copies: Iterable[Copy]) -> Copy:
+    """Of copies that are the same to you, the one that stays: the shortest path ("Show.S01E01.mkv", not ".1.mkv")."""
+    return min(copies, key=lambda c: (len(c.rel), c.rel))
+
+
+def _best(group: List[Copy], settings: Settings, probe) -> Tuple[Copy, List[Copy], bool]:
+    """The copy that beats every other one (of copies that tie on every rule, the first), the others, and
+    whether it tied."""
     if probe is None:
         raise _Problem("ffprobe is not installed")
     for copy in group:
@@ -493,12 +540,21 @@ def _best(group: List[Copy], settings: Settings, probe) -> Tuple[Copy, List[Copy
         for copy in group[1:]:
             if compare(copy, best) > 0:
                 best = copy
+        tied = [c for c in group if c is best or compare(c, best) == 0]
+        best = first(tied)
         others = [c for c in group if c is not best]
-        if any(compare(best, other) <= 0 for other in others):
-            raise _Problem("the copies are equal")
     except Unknown as err:
         raise _Problem(f"the audio language of {err.copy.rel} is not known") from None
-    return best, others
+    return best, others, len(tied) > 1
+
+
+def rank_copies(paths: List[Path], settings: Settings, probe) -> Optional[Path]:
+    """The best of copies of one episode by the duplicates rules, or None when the rules cannot tell."""
+    copies = [Copy(path=p, rel=p.as_posix(), local=p.name) for p in paths]
+    try:
+        return _best(copies, settings, probe)[0].path
+    except _Problem:
+        return None
 
 
 def _kinds(group: List[Copy], settings: Settings) -> None:
@@ -508,11 +564,11 @@ def _kinds(group: List[Copy], settings: Settings) -> None:
     rank = {kind: i for i, kind in enumerate(settings.prefer)}
     for copy in group:
         known = [lang for lang in copy.info.audio if lang]
+        if not foreign:
+            copy.kind = "original"  # no copy has another language (an untagged one included): resolution decides
+            continue
         if not known:
             copy.kind = None
-            continue
-        if not foreign:
-            copy.kind = "original"  # every copy is in your language: resolution decides
             continue
         options = []
         if user in known:

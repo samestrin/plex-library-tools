@@ -256,6 +256,15 @@ def safe_title(title: str) -> str:
     return " ".join(name.split())  # a dot before " (Year)" is safe, so "S.T.R.I.K.E." keeps it
 
 
+def review_choices(ranked: List[Tuple[str, "Show"]], folder: str) -> Optional[dict]:
+    """What --review offers a folder that needs you: the best shows still in the running, by the name each gives."""
+    options = [{"label": f"{name} (score {show.score:g})", "proposed": name, "moves": []}
+               for name, show in ranked[:LLM_CANDIDATES] if name != folder]
+    if not options:
+        return None
+    return {"status": "rename", "moves": [], "questions": [{"question": "Which show is this folder?", "options": options}]}
+
+
 def target_name(title: str, year: int) -> str:
     """A folder name that is safe on every file system: `Title (Year)`."""
     return f"{safe_title(title)} ({year})"
@@ -410,6 +419,7 @@ def _decide(path: Path, sources, options: Options, llm, probe, title: Optional[s
     if decision.suggested:
         why += f"; {via}"
     if not clear:
+        decision.choices = review_choices(ranked, decision.folder)
         if lacks_extra:
             decision.reason = f"{best.name} ({best.year}) fits, but {extra_rule} needs evidence beyond its name and year"
         elif runner is not None:
@@ -435,6 +445,7 @@ def _decide(path: Path, sources, options: Options, llm, probe, title: Optional[s
             decision.reason += f"; the LLM picked one, but {extra_rule} needs evidence beyond its name and year"
             return decision
         best, best_name = chosen, name_for(chosen)
+        decision.choices = None
         decided_by, why = "llm", f"LLM: {verdict.reason}" + (f"; {via}" if decision.suggested else "")
 
     decision.chosen, decision.decided_by = best.key, decided_by

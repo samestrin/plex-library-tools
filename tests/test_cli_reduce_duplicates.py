@@ -44,19 +44,20 @@ def library(tmp_path):
 
 
 def test_a_dry_run_shows_each_show_and_changes_nothing(run, library, capsys):
-    assert run(library, "--verbose") == 3  # Tied needs you
+    assert run(library, "--verbose") == 0
     out = capsys.readouterr().out
     assert "[WOULD MOVE] Copper Creek: 1 duplicate -> .plex_trash" in out
     assert "    Copper Creek/Show.S01E01.1080p.mkv -> .plex_trash/Copper Creek/Show.S01E01.1080p.mkv" in out
     assert "    left Copper Creek/Show.S01E01.720p.mkv: kept S01E01 720p dub; trash 1080p original+subs" in out
-    assert "[NEEDS YOU] Tied: S01E02: the copies are equal" in out
+    assert "[WOULD MOVE] Tied: 1 duplicate -> .plex_trash" in out
+    assert "the copies are equal, the first stays" in out
     assert "[OK] Clean: no duplicates" in out
-    assert "3 folders: 1 would move, 1 ok, 1 needs you" in out
+    assert "3 folders: 2 would move, 1 ok" in out
     assert not (library / ".plex_trash").exists()
 
 
 def test_execute_moves_the_losers_and_a_second_run_moves_nothing(run, library, capsys):
-    assert run(library, "--execute", "-y") == 3
+    assert run(library, "--execute", "-y") == 0
     assert (library / ".plex_trash" / "Copper Creek" / "Show.S01E01.1080p.mkv").is_file()
     assert (library / "Copper Creek" / "Show.S01E01.720p.mkv").is_file()
     run(library)
@@ -79,7 +80,7 @@ def test_the_config_file_sets_the_order(run, library, capsys, monkeypatch):
 
 def test_a_trash_folder_can_be_given(run, library, tmp_path_factory):
     trash = tmp_path_factory.mktemp("trash")
-    assert run(library, "--trash", trash, "--execute", "-y") == 3
+    assert run(library, "--trash", trash, "--execute", "-y") == 0
     assert (trash / "Copper Creek" / "Show.S01E01.1080p.mkv").is_file()
 
 
@@ -139,7 +140,7 @@ def test_reduce_duplicates_shares_the_base_flags():
 
 def test_a_visible_trash_folder_in_the_library_is_not_a_show(run, library, capsys):
     trash = library / "trash"
-    assert run(library, "--trash", trash, "--execute", "-y") == 3
+    assert run(library, "--trash", trash, "--execute", "-y") == 0
     capsys.readouterr()
     (trash / "Copper Creek" / "Show.S01E01.720p.mkv").touch()  # a second copy in the trash must not be compared
     run(library, "--trash", trash)
@@ -170,8 +171,8 @@ def test_only_ignores_accents_and_case(run, tmp_path, capsys):
 
 def test_the_censor_order_comes_from_the_flag(run, tmp_path, capsys):
     make(tmp_path, "Unc/Show.S01E04.Censored.mkv", "Unc/Show.S01E04.Uncensored.mkv")
-    assert run(tmp_path) == 3  # off by default: the copies are equal
-    capsys.readouterr()
+    assert run(tmp_path, "--verbose") == 0  # off by default: the copies are equal, and the shortest name stays
+    assert "Unc/Show.S01E04.Uncensored.mkv -> .plex_trash" in capsys.readouterr().out
     assert run(tmp_path, "--censor", "uncensored,untagged,censored", "--verbose") == 0
     assert "Unc/Show.S01E04.Censored.mkv -> .plex_trash/Unc/Show.S01E04.Censored.mkv" in capsys.readouterr().out
 
@@ -218,3 +219,31 @@ def test_workers_do_not_change_the_result(run, library, capsys, monkeypatch):
 def test_an_empty_only_is_a_usage_error(run, library, capsys):
     assert run(library, "--only", "") == 2
     assert "--only" in capsys.readouterr().err
+
+
+def test_review_asks_which_copy_stays_when_the_rules_cannot_tell(run, tmp_path, monkeypatch, capsys):
+    make(tmp_path, "Lang/Show.S01E05.ja.mkv", "Lang/Show.S01E05.xx.mkv")
+    INFO["Show.S01E05.ja.mkv"] = MediaFile(height=1080, duration=1400.0, codec="h264", hdr=False, audio=("ja",), subtitles=(), size=1)
+    INFO["Show.S01E05.xx.mkv"] = MediaFile(height=1080, duration=1400.0, codec="h264", hdr=False, audio=(None,), subtitles=(), size=1)
+    try:
+        assert run(tmp_path) == 3
+        assert "the audio language of Lang/Show.S01E05.xx.mkv is not known" in capsys.readouterr().out
+        monkeypatch.setattr("builtins.input", lambda prompt: "2")
+        assert run(tmp_path, "--execute", "-y", "--review", tty=True) == 0
+        out = capsys.readouterr().out
+        assert "    1) keep Show.S01E05.ja.mkv (" in out and "    2) keep Show.S01E05.xx.mkv (" in out
+        assert (tmp_path / ".plex_trash" / "Lang" / "Show.S01E05.ja.mkv").is_file()
+        assert (tmp_path / "Lang" / "Show.S01E05.xx.mkv").is_file()
+    finally:
+        del INFO["Show.S01E05.ja.mkv"], INFO["Show.S01E05.xx.mkv"]
+
+
+def test_an_untagged_language_counts_as_the_original_when_no_copy_has_another(run, tmp_path, capsys):
+    make(tmp_path, "Plain/Show.S01E06.720p.mkv", "Plain/Show.S01E06.1080p.mkv")
+    INFO["Show.S01E06.720p.mkv"] = MediaFile(height=720, duration=1400.0, codec="h264", hdr=False, audio=(None,), subtitles=(), size=1)
+    INFO["Show.S01E06.1080p.mkv"] = MediaFile(height=1080, duration=1400.0, codec="h264", hdr=False, audio=(None,), subtitles=(), size=1)
+    try:
+        assert run(tmp_path, "--verbose") == 0
+        assert "Plain/Show.S01E06.720p.mkv -> .plex_trash/Plain/Show.S01E06.720p.mkv" in capsys.readouterr().out
+    finally:
+        del INFO["Show.S01E06.720p.mkv"], INFO["Show.S01E06.1080p.mkv"]

@@ -4,6 +4,16 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- `--review` in `plex_correct_tv_dirs`, `plex_correct_anime_dirs`, `plex_make_seasons`, `plex_make_all_seasons` and `plex_reduce_duplicates`: with `--execute` at a terminal, each folder that needs you and has choices gets a question (the candidate shows, keep every copy or the larger one, which copy stays). A skipped folder still needs you; a show you pick is saved as an override. It is refused with AXI output, without `--execute`, and with no terminal.
+- `plex_make_seasons --preserve-best` (and `plex_make_all_seasons`): when copies would get the same name, the best by the `plex_reduce_duplicates` rules stays (`--library tv` or `anime` picks the settings) and the others move to `.plex_trash`. It needs `ffprobe`.
+
+### Changed
+
+- `plex_make_seasons` and `plex_make_all_seasons`: a file that is byte for byte the same as the other file with its target name moves to `.plex_trash`; the shortest path stays. Two downloads of one release no longer stop the show.
+- `plex_reduce_duplicates`: copies that tie on every rule no longer need you; the shortest path stays. An untagged audio language counts as the original when no copy has another language, so the resolution decides.
+
 ## [0.7.2] - 2026-12-10
 
 ### Added

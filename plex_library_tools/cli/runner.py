@@ -24,7 +24,7 @@ def execute(args, prog: str, sources_factory: Callable, accept: float) -> int:
     root = Path(args.path).expanduser().resolve()  # "." has no name; the real path does
     if not root.is_dir():
         return common.not_a_folder(args, prog, root)
-    refused = needs_yes(args, prog)
+    refused = needs_yes(args, prog) or review_refused(args, prog)
     if refused is not None:
         return refused
 
@@ -45,7 +45,7 @@ def execute(args, prog: str, sources_factory: Callable, accept: float) -> int:
     try:
         overrides = store.table()  # read once; a broken file stops the run before anything is decided
         with RunLock(common.cache_dir() / "run.lock"):
-            decisions = run(root, sources, options, args, llm, overrides)
+            decisions = run(root, sources, options, args, llm, overrides, prog)
     except (LockedError, OverridesError) as err:
         return common.fail(args, prog, common.EXIT_ERROR, str(err))
     finally:
@@ -63,6 +63,78 @@ def needs_yes(args, prog: str) -> Optional[int]:
     if not sys.stdin.isatty():
         return common.fail(args, prog, common.EXIT_USAGE, "--execute needs -y when there is no terminal to ask")
     return None
+
+
+def review_refused(args, prog: str) -> Optional[int]:
+    """--review asks a question for each folder that needs you: it needs --execute and a terminal, and no AXI output."""
+    if not getattr(args, "review", False):
+        return None
+    if getattr(args, "axi_mode", False):
+        return common.fail(args, prog, common.EXIT_USAGE, "--review asks questions: AXI output never asks one",
+                           "Run it at a terminal, or with PLT_OUTPUT=human")
+    if not args.execute:
+        return common.fail(args, prog, common.EXIT_USAGE, "--review needs --execute: your answers make the changes",
+                           f"Run `{common.command(args, prog, '--execute --review')}`")
+    if not sys.stdin.isatty():
+        return common.fail(args, prog, common.EXIT_USAGE, "--review needs a terminal to ask")
+    return None
+
+
+STOP = -1  # Ctrl-D or Ctrl-C: no more questions
+
+
+def _ask(count: int) -> Optional[int]:
+    """The option picked (0-based), None to skip the folder, or STOP."""
+    while True:
+        try:
+            answer = input(f"  Choose 1-{count}, or s to skip: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return STOP
+        if answer in ("s", "skip", ""):
+            return None
+        if answer.isdigit() and 1 <= int(answer) <= count:
+            return int(answer) - 1
+
+
+def apply_choice(decision: Decision, picked: List[dict]) -> None:
+    """Your answers become the decision: its moves (or new name) are made like any other."""
+    choices = decision.choices or {}
+    moves = list(choices.get("moves", []))
+    for option in picked:
+        moves.extend(option.get("moves", []))
+        if option.get("proposed"):
+            decision.proposed = option["proposed"]
+    decision.status = choices.get("status", "move")
+    decision.moves = moves
+    decision.reason = "your choice: " + "; ".join(option["label"] for option in picked)
+    decision.decided_by = "you"
+    decision.score = decision.margin = None  # the scores were the tool's; the choice is yours
+    decision.choices = None
+
+
+def review(decisions: List[Decision], on_answer: Optional[Callable[[Decision], object]] = None) -> None:
+    """--review: for each folder that needs you and has choices, ask; skipped folders still need you."""
+    for decision in decisions:
+        if decision.status != "needs_you" or not decision.choices:
+            continue
+        print(f"[NEEDS YOU] {decision.folder}: {decision.reason}")
+        picked = []
+        for question in decision.choices["questions"]:
+            print(f"  {question['question']}")
+            for number, option in enumerate(question["options"], 1):
+                print(f"    {number}) {option['label']}")
+            print("    s) skip this folder")
+            answer = _ask(len(question["options"]))
+            if answer == STOP:
+                return
+            if answer is None:
+                break
+            picked.append(question["options"][answer])
+        else:
+            apply_choice(decision, picked)
+            if on_answer is not None:
+                on_answer(decision)
 
 
 def finish(args, prog: str, root: Path, decisions: List[Decision], noun: str, dry_note: str) -> int:
@@ -87,7 +159,8 @@ def finish(args, prog: str, root: Path, decisions: List[Decision], noun: str, dr
     return code
 
 
-def run(root: Path, sources, options: Options, args, llm=None, overrides: Optional[Dict[str, str]] = None) -> List[Decision]:
+def run(root: Path, sources, options: Options, args, llm=None, overrides: Optional[Dict[str, str]] = None,
+        prog: Optional[str] = None) -> List[Decision]:
     decisions = []
     for folder in common.show_folders(root):
         try:
@@ -102,6 +175,9 @@ def run(root: Path, sources, options: Options, args, llm=None, overrides: Option
             common.print_decision(decision, args.verbose, common.use_color(args))
 
     if args.execute:
+        if getattr(args, "review", False):
+            store = Overrides(None, prog) if prog else None
+            review(decisions, (lambda d: store.set(d.folder, d.proposed)) if store else None)  # never asked again
         apply_changes(decisions, args, lambda d: rename_folder(Path(d.path), d.proposed), "Rename {n} folder(s)?")
     return decisions
 
@@ -139,7 +215,7 @@ def run_plans(args, prog: str, root: Path, plan: Callable[[], List[Decision]], a
               question: str, noun: str) -> int:
     """The run of a tool with no database: plan under the run lock, show or make the changes, summary and report."""
     common.setup_logging(args)
-    refused = needs_yes(args, prog)
+    refused = needs_yes(args, prog) or review_refused(args, prog)
     if refused is not None:
         return refused
     try:
@@ -150,6 +226,8 @@ def run_plans(args, prog: str, root: Path, plan: Callable[[], List[Decision]], a
                     for d in decisions:
                         common.print_decision(d, args.verbose, common.use_color(args))
             else:
+                if getattr(args, "review", False):
+                    review(decisions)
                 apply_changes(decisions, args, apply, question)
     except LockedError as err:
         return common.fail(args, prog, common.EXIT_ERROR, str(err), "Wait for the other run to finish, then run again")

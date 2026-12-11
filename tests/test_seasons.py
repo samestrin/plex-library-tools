@@ -1,6 +1,6 @@
 import pytest
 
-from plex_library_tools.seasons import apply_moves, plan_show
+from plex_library_tools.seasons import apply_moves, apply_seasons, plan_show
 
 
 def moved(decision):
@@ -102,16 +102,107 @@ def test_archives_next_to_videos_are_noted(make_show):
     assert decision.status == "move" and "archives" in decision.reason
 
 
+def fill(show, sizes):
+    """Give files different contents: fill(show, {"a/x.mkv": 3}) writes 3 bytes."""
+    for rel, size in sizes.items():
+        (show / rel).write_bytes(rel.encode()[:1] * size)
+
+
 def test_a_clash_needs_you_and_nothing_moves(make_show):
     show = make_show("Show", ["Season 1/Show.S01E01.mkv", "Show.S01E01.mkv", "Show.S01E02.mkv"])
+    fill(show, {"Season 1/Show.S01E01.mkv": 1, "Show.S01E01.mkv": 2})
     decision = plan_show(show)
     assert decision.status == "needs_you" and decision.moves == []
     assert "Season 1/Show.S01E01.mkv already exists" in decision.reason
 
 
 def test_two_files_with_the_same_name_need_you(make_show):
-    decision = plan_show(make_show("Show", ["a/Show.S01E01.mkv", "b/Show.S01E01.mkv"]))
+    show = make_show("Show", ["a/Show.S01E01.mkv", "b/Show.S01E01.mkv"])
+    fill(show, {"a/Show.S01E01.mkv": 1, "b/Show.S01E01.mkv": 2})
+    decision = plan_show(show)
     assert decision.status == "needs_you" and "two files" in decision.reason
+
+
+def test_an_identical_copy_goes_to_the_trash_and_the_first_name_stays(make_show, tmp_path):
+    show = make_show("Show", ["Show.S01E01.GRP/Show.S01E01.mkv", "Show.S01E01.GRP.1/Show.S01E01.mkv"])
+    fill(show, {"Show.S01E01.GRP/Show.S01E01.mkv": 5, "Show.S01E01.GRP.1/Show.S01E01.mkv": 5})
+    decision = plan_show(show, tmp_path)
+    assert decision.status == "move", decision.reason
+    assert moved(decision) == {
+        "Show/Show.S01E01.GRP.1/Show.S01E01.mkv": ".plex_trash/Show/Show.S01E01.GRP.1/Show.S01E01.mkv",
+        "Show/Show.S01E01.GRP/Show.S01E01.mkv": "Show/Season 1/Show.S01E01.mkv",
+    }
+    assert decision.moves[0]["to"].startswith(".plex_trash")  # the trash first
+    assert decision.reason == "1 file into Season 1; 1 identical copy -> .plex_trash"
+    apply_seasons(decision, tmp_path)
+    assert (show / "Season 1" / "Show.S01E01.mkv").is_file()
+    assert (tmp_path / ".plex_trash" / "Show" / "Show.S01E01.GRP.1" / "Show.S01E01.mkv").is_file()
+    assert sorted(p.name for p in show.iterdir()) == ["Season 1"]
+
+
+def test_a_file_identical_to_its_target_goes_to_the_trash(make_show):
+    show = make_show("Show", ["Season 1/Show.S01E01.mkv", "Show.S01E01.mkv"])
+    decision = plan_show(show)
+    assert (decision.status, moved(decision)) == ("move", {"Show.S01E01.mkv": ".plex_trash/Show.S01E01.mkv"})
+    assert decision.reason == "1 identical copy -> .plex_trash"
+
+
+def test_the_trash_holding_a_copy_already_needs_you(make_show):
+    show = make_show("Show", ["a/Show.S01E01.mkv", "b/Show.S01E01.mkv", ".plex_trash/b/Show.S01E01.mkv"])
+    decision = plan_show(show)
+    assert (decision.status, decision.reason) == ("needs_you", ".plex_trash/b/Show.S01E01.mkv already exists")
+
+
+def test_preserve_best_keeps_the_best_copy_and_trashes_the_others(make_show):
+    show = make_show("Show", ["Season 1/Show.S01E01.mkv", "a/Show.S01E01.mkv", "b/Show.S01E01.mkv"])
+    fill(show, {"Season 1/Show.S01E01.mkv": 1, "a/Show.S01E01.mkv": 2, "b/Show.S01E01.mkv": 3})
+    seen = []
+
+    def best(paths):
+        seen.append(sorted(p.relative_to(show).as_posix() for p in paths))
+        return show / "a/Show.S01E01.mkv"
+
+    decision = plan_show(show, best=best)
+    assert seen == [["Season 1/Show.S01E01.mkv", "a/Show.S01E01.mkv", "b/Show.S01E01.mkv"]]
+    assert decision.status == "move", decision.reason
+    assert [(m["from"], m["to"]) for m in decision.moves] == [
+        ("b/Show.S01E01.mkv", ".plex_trash/b/Show.S01E01.mkv"),
+        ("Season 1/Show.S01E01.mkv", ".plex_trash/Season 1/Show.S01E01.mkv"),
+        ("a/Show.S01E01.mkv", "Season 1/Show.S01E01.mkv"),
+    ]
+    assert "2 other copies -> .plex_trash (the best stays)" in decision.reason
+    apply_seasons(decision)
+    assert (show / "Season 1" / "Show.S01E01.mkv").read_bytes() == b"a" * 2
+
+
+def test_preserve_best_that_cannot_tell_leaves_the_clash_to_you(make_show):
+    show = make_show("Show", ["a/Show.S01E01.mkv", "b/Show.S01E01.mkv"])
+    fill(show, {"a/Show.S01E01.mkv": 1, "b/Show.S01E01.mkv": 2})
+    decision = plan_show(show, best=lambda paths: None)
+    assert decision.status == "needs_you" and "two files" in decision.reason
+
+
+def test_a_clash_offers_to_keep_both_or_the_larger_copy(make_show):
+    show = make_show("Show", ["Season 1/Show.S01E01.mkv", "Show.S01E01.mkv", "a/Show.S01E02.mkv", "b/Show.S01E02.mkv", "Show.S01E03.mkv"])
+    fill(show, {"Season 1/Show.S01E01.mkv": 1, "Show.S01E01.mkv": 2, "a/Show.S01E02.mkv": 3, "b/Show.S01E02.mkv": 4})
+    decision = plan_show(show)
+    assert decision.reason == "Season 1/Show.S01E01.mkv already exists; Show.S01E01.mkv would replace it (and 1 more)"
+    choices = decision.choices
+    assert choices["moves"] == [{"from": "Show.S01E03.mkv", "to": "Season 1/Show.S01E03.mkv"}]
+    question = choices["questions"][0]
+    assert question["question"] == "Copies clash on 2 names. What should happen?"
+    both, larger = (o["moves"] for o in question["options"])
+    assert both == [
+        {"from": "Show.S01E01.mkv", "to": "Season 1/Show.S01E01_1.mkv"},
+        {"from": "a/Show.S01E02.mkv", "to": "Season 1/Show.S01E02.mkv"},
+        {"from": "b/Show.S01E02.mkv", "to": "Season 1/Show.S01E02_1.mkv"},
+    ]
+    assert larger == [
+        {"from": "Season 1/Show.S01E01.mkv", "to": ".plex_trash/Season 1/Show.S01E01.mkv"},
+        {"from": "Show.S01E01.mkv", "to": "Season 1/Show.S01E01.mkv"},
+        {"from": "a/Show.S01E02.mkv", "to": ".plex_trash/a/Show.S01E02.mkv"},
+        {"from": "b/Show.S01E02.mkv", "to": "Season 1/Show.S01E02.mkv"},
+    ]
 
 
 def test_moves_are_made_and_a_second_plan_is_ok(make_show):
