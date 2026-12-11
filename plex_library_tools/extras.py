@@ -19,7 +19,7 @@ from .evidence.folder import parse_folder_name
 from .evidence.text import fold
 from .models import Decision
 from .reduce import EDITION_RE, PART_RE, movie_folders
-from .seasons import SAMPLE_RE, SUBTITLE_EXTENSIONS, apply_moves
+from .seasons import SAMPLE_RE, SUBTITLE_EXTENSIONS, apply_moves, remove_emptied
 
 # Plex's extras folders, by a squashed key ("behindthescenes").
 PLEX_FOLDERS = ("Behind The Scenes", "Deleted Scenes", "Featurettes", "Interviews", "Other", "Scenes", "Shorts", "Trailers")
@@ -189,15 +189,7 @@ def apply_extras(decision: Decision, root: Path) -> None:
     """Make the moves (never over a file), then remove the extras folders the moves left empty."""
     root = Path(root)
     apply_moves(decision, root)
-    movie = Path(decision.path)
-    emptied = {(root / m["from"]).parent for m in decision.moves}
-    for folder in sorted(emptied, key=lambda p: len(p.parts), reverse=True):
-        while folder != movie and movie in folder.parents:
-            try:
-                folder.rmdir()  # only an empty folder can be removed
-            except OSError:
-                break
-            folder = folder.parent
+    remove_emptied(decision, root)
 
 
 def movie_targets(path: Path) -> List[Path]:

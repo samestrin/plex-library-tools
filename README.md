@@ -151,7 +151,7 @@ How it differs from the TV tool:
 
 ### Release names
 
-`plex_correct_dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes only the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `--verbose`, `--debug`, `--version`).
+`plex_correct_dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `--verbose`, `--debug`, `--version`) and one more, `--no-resolution`.
 
 ```sh
 plex_correct_dirs /mnt/downloads
@@ -167,7 +167,7 @@ plex_correct_dirs /mnt/downloads
 ```
 
 - Dots and underscores become spaces; an acronym keeps its dots (`S.T.R.I.K.E.`).
-- The release tags go (`BluRay`, `x264-GRP`, `[YTS.MX]`, a fansub checksum), and so does everything after the first of them, except the resolution, which is kept as `[1080p]` (`4K` becomes `[2160p]`). A word that can also be part of a title (`Italian`, `Extended`, `WEB`) counts as a tag only when more tags, or the end of the name, follow it: `The.Italian.Teapot.1969.1080p.BluRay` becomes `The Italian Teapot (1969) [1080p]`.
+- The release tags go (`BluRay`, `x264-GRP`, `[YTS.MX]`, a fansub checksum), and so does everything after the first of them, except the resolution, which is kept as `[1080p]` (`4K` becomes `[2160p]`). Plex ignores text in square brackets when it matches. `--no-resolution` (or `PLT_DIRS_RESOLUTION=no`) leaves it out, and also takes a bracketed resolution off a name that is otherwise clean: `Movie Name (2020) [1080p]` becomes `Movie Name (2020)`; `--resolution` turns it back on for one run. A word that can also be part of a title (`Italian`, `Extended`, `WEB`) counts as a tag only when more tags, or the end of the name, follow it: `The.Italian.Teapot.1969.1080p.BluRay` becomes `The Italian Teapot (1969) [1080p]`.
 - The last year before the tags goes in parentheses. A year that starts the title is part of it (`1915.2019.1080p` becomes `1915 (2019) [1080p]`), and a plain name with spaces and no tags is already clean (`Neon Courier 2049` stays as it is).
 - A season tag stays (`Ashfall S05 [1080p]`), so the show tools can still read it.
 - A loose video (a video file directly in the folder) gets a folder with its clean name. Other files are left alone.
@@ -220,6 +220,7 @@ plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
 - Subtitles go with their episode: a subtitle named after it, one in a folder named after it (renamed so Plex finds it, as above), or one with its own season number.
 - Samples stay where they are. A show folder with archives (`.rar`, `.r00`, `.zip`, `.7z`) and no video is `[ARCHIVES ONLY]`: extract them first.
 - A clash leaves the whole show folder as it is (needs you); nothing is written over.
+- With `--execute`, a release folder the moves leave empty (`Ashfall.S05.1080p/`, with its empty `Subs/`) is removed. A folder with anything left in it, such as an `.nfo` or a sample, stays.
 
 ### Movie years
 
@@ -394,6 +395,7 @@ Settings are read from the command line, then the environment, then `./.env`, `~
 | `PLT_REDUCE_CENSOR` | off | The censorship order, such as `uncensored,untagged,censored`. |
 | `PLT_REDUCE_SOURCES` | off | The source order, such as `bluray,web-dl,webrip,hdtv`. |
 | `PLT_REDUCE_MIN_LENGTH` | `0.9` | The share of the longest copy a copy must reach to play to the end; `0` turns the rule off. |
+| `PLT_DIRS_RESOLUTION` | `yes` | `yes` keeps the resolution in the names `plex_correct_dirs` makes (`Movie Name (2020) [1080p]`); `no` leaves it out. |
 | `PLT_WORKERS` | `8` | Files `ffprobe` reads at once in `plex_reduce_duplicates`. |
 | `PLT_OUTPUT` | `auto` | `auto` (AXI output when stdout is not a terminal), `human` or `axi`. Set `human` for cron jobs and scripts that read the human lines. |
 | `NO_COLOR` | unset | Any value turns colored labels off. |

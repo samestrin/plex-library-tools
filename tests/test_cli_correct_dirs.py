@@ -114,3 +114,25 @@ def test_an_unreadable_folder_is_an_error_not_a_crash(cli, tmp_path, monkeypatch
     monkeypatch.setattr(Path, "iterdir", refuse)
     assert cli(tmp_path) == 1
     assert "cannot read" in capsys.readouterr().err
+
+
+def test_no_resolution_leaves_it_out(cli, downloads, capsys):
+    assert cli(downloads, "--no-resolution") == 0
+    out = capsys.readouterr().out
+    assert "-> Movie Name (2020)\n" in out
+    assert "-> Other Film (2019)/Other.Film.2019.720p.WEB.mkv" in out
+
+
+def test_the_resolution_setting_is_read_and_the_flag_wins(cli, downloads, capsys, monkeypatch):
+    monkeypatch.setenv("PLT_DIRS_RESOLUTION", "no")
+    assert cli(downloads) == 0
+    assert "-> Movie Name (2020)\n" in capsys.readouterr().out
+    assert cli(downloads, "--resolution") == 0
+    assert "-> Movie Name (2020) [1080p]" in capsys.readouterr().out
+
+
+def test_a_bad_resolution_setting_is_a_usage_error(cli, downloads, capsys, monkeypatch):
+    monkeypatch.setenv("PLT_DIRS_RESOLUTION", "maybe")
+    assert cli(downloads) == 2
+    captured = capsys.readouterr()
+    assert "PLT_DIRS_RESOLUTION" in captured.err + captured.out

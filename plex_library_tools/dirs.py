@@ -3,6 +3,7 @@
 A release name is a title, then maybe a year, then tags: `Movie.Name.2020.1080p.BluRay.x264-GRP`.
 The clean name keeps the title, the year in parentheses, a season tag (`S01`, so the
 show tools can still read it) and the resolution in brackets: `Movie Name (2020) [1080p]`.
+With resolution=False the resolution is left out: `Movie Name (2020)`.
 """
 
 from __future__ import annotations
@@ -98,13 +99,14 @@ def _starts_tags(words: List[str], i: int) -> bool:
     return False
 
 
-def clean_name(name: str) -> str:
-    """The folder name without release tags; a name that is nothing but tags is left as it is."""
+def clean_name(name: str, resolution: bool = True) -> str:
+    """The folder name without release tags; a name that is nothing but tags is left as it is.
+    With resolution=False the resolution is not kept, and a bracketed one already in the name goes."""
     words, bracketed = _words(name)
     if not words or _strong(words[0]):
         return name
     cut = next((i for i in range(1, len(words)) if _starts_tags(words, i)), len(words))
-    resolution = next((_resolution(w) for w in words[cut:] if RESOLUTION_RE.match(w)), bracketed)
+    found = next((_resolution(w) for w in words[cut:] if RESOLUTION_RE.match(w)), bracketed)
     head = words[:cut]
     # A plain name (spaces, no tags) is already clean: "Neon Courier 2049" keeps its number as it is.
     plain = cut == len(words) and not re.search(r"[._]", ACRONYM_RE.sub("", name))
@@ -123,21 +125,21 @@ def clean_name(name: str) -> str:
         title.pop()
     if not title:
         return name
-    return " ".join(title + ([resolution] if resolution else []))
+    return " ".join(title + ([found] if found and resolution else []))
 
 
-def _target(path: Path) -> Tuple[str, str]:
+def _target(path: Path, resolution: bool = True) -> Tuple[str, str]:
     """(the entry's own name for cleaning, the clean name)."""
     own = path.stem if path.is_file() else path.name
-    return own, clean_name(own)
+    return own, clean_name(own, resolution)
 
 
-def plan_entry(path: Path) -> Optional[Decision]:
+def plan_entry(path: Path, resolution: bool = True) -> Optional[Decision]:
     """What to do with one entry of a library: rename a folder, move a loose video into its own folder, or nothing."""
     path = Path(path)
     if path.name.startswith(".") or (path.is_file() and not is_media_file(path)):
         return None
-    _, clean = _target(path)
+    _, clean = _target(path, resolution)
     decision = Decision(folder=path.name, path=str(path), status="ok", reason="the name is clean", decided_by="rules")
     if path.is_dir() and clean == path.name:
         return decision
