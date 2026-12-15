@@ -14,15 +14,15 @@ from . import __version__
 VERSION_FLAGS = (["-v"], ["-V"], ["--version"])
 TARGETS = {  # command -> the tool's module[:function]; a test keeps it equal to scripts/build_zipapp.py TOOLS
     "plex-library-tools": "plex_library_tools.cli.home",
-    "plex_correct_tv_dirs": "plex_library_tools.cli.tv",
-    "plex_correct_anime_dirs": "plex_library_tools.cli.anime",
-    "plex_correct_dirs": "plex_library_tools.cli.correct_dirs",
-    "plex_make_seasons": "plex_library_tools.cli.make_seasons:main_one",
-    "plex_make_all_seasons": "plex_library_tools.cli.make_seasons:main_all",
-    "plex_make_shows": "plex_library_tools.cli.make_shows",
-    "plex_make_movie_years": "plex_library_tools.cli.make_movie_years",
-    "plex_make_movie_extras": "plex_library_tools.cli.make_movie_extras",
-    "plex_reduce_duplicates": "plex_library_tools.cli.reduce_duplicates",
+    "plex-correct-tv-dirs": "plex_library_tools.cli.tv",
+    "plex-correct-anime-dirs": "plex_library_tools.cli.anime",
+    "plex-correct-dirs": "plex_library_tools.cli.correct_dirs",
+    "plex-make-seasons": "plex_library_tools.cli.make_seasons:main_one",
+    "plex-make-all-seasons": "plex_library_tools.cli.make_seasons:main_all",
+    "plex-make-shows": "plex_library_tools.cli.make_shows",
+    "plex-make-movie-years": "plex_library_tools.cli.make_movie_years",
+    "plex-make-movie-extras": "plex_library_tools.cli.make_movie_extras",
+    "plex-reduce-duplicates": "plex_library_tools.cli.reduce_duplicates",
 }
 
 
@@ -39,36 +39,36 @@ def home() -> int:
 
 
 def correct_tv_dirs() -> int:
-    return _run("plex_correct_tv_dirs")
+    return _run("plex-correct-tv-dirs")
 
 
 def correct_anime_dirs() -> int:
-    return _run("plex_correct_anime_dirs")
+    return _run("plex-correct-anime-dirs")
 
 
 def correct_dirs() -> int:
-    return _run("plex_correct_dirs")
+    return _run("plex-correct-dirs")
 
 
 def make_seasons() -> int:
-    return _run("plex_make_seasons")
+    return _run("plex-make-seasons")
 
 
 def make_all_seasons() -> int:
-    return _run("plex_make_all_seasons")
+    return _run("plex-make-all-seasons")
 
 
 def make_shows() -> int:
-    return _run("plex_make_shows")
+    return _run("plex-make-shows")
 
 
 def make_movie_years() -> int:
-    return _run("plex_make_movie_years")
+    return _run("plex-make-movie-years")
 
 
 def make_movie_extras() -> int:
-    return _run("plex_make_movie_extras")
+    return _run("plex-make-movie-extras")
 
 
 def reduce_duplicates() -> int:
-    return _run("plex_reduce_duplicates")
+    return _run("plex-reduce-duplicates")

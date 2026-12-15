@@ -1,4 +1,4 @@
-"""plex_reduce_duplicates' rules: find copies of one episode or movie, keep the best, trash the rest.
+"""plex-reduce-duplicates' rules: find copies of one episode or movie, keep the best, trash the rest.
 
 The best copy plays to the end, then wins on your language order, resolution, censorship
 and source (in the order you choose; censorship and source only when you set an order for

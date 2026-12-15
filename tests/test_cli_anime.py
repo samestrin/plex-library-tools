@@ -41,7 +41,7 @@ def test_overrides_are_kept_per_tool(cli, capsys):
     capsys.readouterr()
     assert tv.main(["--get-override", "Kougeki no Kyoshin"]) == 0
     assert capsys.readouterr().out == "no override for Kougeki no Kyoshin\n"  # the TV tool has its own section
-    assert list(overrides()) == ["plex_correct_anime_dirs"]
+    assert list(overrides()) == ["plex-correct-anime-dirs"]
 
 
 def test_both_tools_share_the_same_flags():
@@ -70,7 +70,7 @@ def test_sources_are_anilist_always_and_the_others_with_keys(monkeypatch, tmp_pa
 
 
 def old_cache(path, rows):
-    """The old plex_correct_anime_dirs cache.db, with its schema."""
+    """The old plex-correct-anime-dirs cache.db, with its schema."""
     db = sqlite3.connect(str(path))
     db.execute("CREATE TABLE cache (namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,"
                " created_at INTEGER NOT NULL, ttl_seconds INTEGER NOT NULL, PRIMARY KEY (namespace, key))")
@@ -98,7 +98,7 @@ def test_import_adds_the_good_overrides_once_and_never_changes_the_old_file(cli,
     assert cli("--import-overrides", old) == 0
     out = capsys.readouterr().out
     assert "5 added" in out and "bad year" in out and "broken" in out
-    assert overrides() == {"plex_correct_anime_dirs": {
+    assert overrides() == {"plex-correct-anime-dirs": {
         "kougeki no kyoshin": "Siege of Colossi (2013)", "tsumiki no ko": "[Tsumiki no Ko] (2023)", "no year": "Some Show",
         "keibu": "Framed Again, Mr. Inspector", "nightmare mode": "Nightmare Mode - The Grinder"}}
     assert cli("--import-overrides", old) == 0
@@ -110,7 +110,7 @@ def test_import_never_replaces_an_override_you_set(cli, tmp_path, capsys):
     cli("--set-override", "Kougeki no Kyoshin", "Kougeki no Kyoshin (2013)")
     cli("--import-overrides", old_cache(tmp_path / "cache.db", ROWS[:1]))
     assert "already set" in capsys.readouterr().out
-    assert overrides()["plex_correct_anime_dirs"]["kougeki no kyoshin"] == "Kougeki no Kyoshin (2013)"
+    assert overrides()["plex-correct-anime-dirs"]["kougeki no kyoshin"] == "Kougeki no Kyoshin (2013)"
 
 
 def test_import_from_a_missing_file_is_an_error(cli, tmp_path, capsys):

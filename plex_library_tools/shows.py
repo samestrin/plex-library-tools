@@ -1,4 +1,4 @@
-"""plex_make_shows' rules: gather loose episode releases into one folder per show.
+"""plex-make-shows' rules: gather loose episode releases into one folder per show.
 
 A top-level folder, video or subtitle whose name has a season or episode number
 (`Show.S01`, `Show.S01E02.mkv`, `Show - 1x02`, `[Group] Show - 05`) is a release. Releases

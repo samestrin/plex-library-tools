@@ -5,7 +5,7 @@ import pytest
 from plex_library_tools.overrides import Overrides, OverridesError, check_target
 
 
-def store(tmp_path, tool="plex_correct_tv_dirs"):
+def store(tmp_path, tool="plex-correct-tv-dirs"):
     return Overrides(tmp_path / "config" / "overrides.json", tool)
 
 
@@ -24,10 +24,10 @@ def test_set_get_delete_with_case_insensitive_folder_names(tmp_path):
 
 
 def test_each_tool_has_its_own_section(tmp_path):
-    store(tmp_path, "plex_correct_anime_dirs").set("Ginkaze", "Ginkaze (2006)")
-    store(tmp_path, "plex_correct_tv_dirs").set("Office", "Cubicle Fernwick (US) (2005)")
+    store(tmp_path, "plex-correct-anime-dirs").set("Ginkaze", "Ginkaze (2006)")
+    store(tmp_path, "plex-correct-tv-dirs").set("Office", "Cubicle Fernwick (US) (2005)")
     data = json.loads((tmp_path / "config" / "overrides.json").read_text())
-    assert data == {"plex_correct_anime_dirs": {"ginkaze": "Ginkaze (2006)"}, "plex_correct_tv_dirs": {"office": "Cubicle Fernwick (US) (2005)"}}
+    assert data == {"plex-correct-anime-dirs": {"ginkaze": "Ginkaze (2006)"}, "plex-correct-tv-dirs": {"office": "Cubicle Fernwick (US) (2005)"}}
     assert store(tmp_path).get("Ginkaze") is None
 
 
@@ -75,7 +75,7 @@ def test_a_failed_write_leaves_no_temp_file(tmp_path, monkeypatch):
     assert store(tmp_path).get("B") is None
 
 
-@pytest.mark.parametrize("content", ['["a list"]', '{"plex_correct_tv_dirs": "not a table"}', '{"plex_correct_tv_dirs": {"show": null}}', '{"plex_correct_tv_dirs": {"show": 123}}'])
+@pytest.mark.parametrize("content", ['["a list"]', '{"plex-correct-tv-dirs": "not a table"}', '{"plex-correct-tv-dirs": {"show": null}}', '{"plex-correct-tv-dirs": {"show": 123}}'])
 def test_a_file_in_the_wrong_form_is_reported(tmp_path, content):
     path = tmp_path / "config" / "overrides.json"
     path.parent.mkdir()
@@ -93,7 +93,7 @@ def test_an_unreadable_file_is_reported(tmp_path):
 def test_a_file_that_is_not_utf8_is_reported(tmp_path):
     path = tmp_path / "config" / "overrides.json"
     path.parent.mkdir()
-    path.write_bytes(b'{"plex_correct_tv_dirs": {"canga\xe7o": "Canga\xe7o Novo (2023)"}}')
+    path.write_bytes(b'{"plex-correct-tv-dirs": {"canga\xe7o": "Canga\xe7o Novo (2023)"}}')
     with pytest.raises(OverridesError, match="cannot read"):
         store(tmp_path).get("Show")
 
@@ -101,7 +101,7 @@ def test_a_file_that_is_not_utf8_is_reported(tmp_path):
 def test_hand_written_keys_are_matched_without_case(tmp_path):
     path = tmp_path / "config" / "overrides.json"
     path.parent.mkdir()
-    path.write_text('{"plex_correct_tv_dirs": {"  Captain Meridian ": "Captain Meridian (1963)"}}')
+    path.write_text('{"plex-correct-tv-dirs": {"  Captain Meridian ": "Captain Meridian (1963)"}}')
     assert store(tmp_path).get("captain meridian") == "Captain Meridian (1963)"
     assert store(tmp_path).items() == [("captain meridian", "Captain Meridian (1963)")]
     assert store(tmp_path).delete("Captain Meridian") is True and store(tmp_path).items() == []

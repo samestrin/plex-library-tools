@@ -54,7 +54,7 @@ def test_the_report_has_the_moves(run, library, tmp_path_factory):
     report = tmp_path_factory.mktemp("r") / "r.json"
     run(make_seasons.main_all, library, "--report", report)
     data = json.loads(report.read_text())
-    assert data["tool"] == "plex_make_all_seasons"
+    assert data["tool"] == "plex-make-all-seasons"
     show = next(f for f in data["folders"] if f["folder"] == "Copper Creek")
     # Relative to the report's path (the library), so path + move["from"] is the real file.
     assert show["moves"] == [{"from": "Copper Creek/Copper.Creek.S01.GRP/Copper.Creek.S01E01.mkv", "to": "Copper Creek/Season 1/Copper.Creek.S01E01.mkv"}]

@@ -71,7 +71,7 @@ def test_report_lists_removed_candidates(cli, library, tmp_path):
     shv = next(d for d in data["folders"] if d["folder"] == "Starhold Keldar")
     assert shv["status"] == "rename" and shv["proposed"] == "Starhold Keldar (2004)"
     assert any("4 seasons on disk" in r["reason"] for r in shv["removed"])
-    assert data["dry_run"] is True and data["tool"] == "plex_correct_tv_dirs"
+    assert data["dry_run"] is True and data["tool"] == "plex-correct-tv-dirs"
 
 
 def test_original_title_and_recheck_years_flags(cli, make_show, capsys):
@@ -385,7 +385,7 @@ def test_override_commands_report_a_broken_file(home, capsys):
 
 def test_a_hand_edited_unsafe_override_is_not_used(home, cli, make_show, capsys):
     overrides_file().parent.mkdir(parents=True)
-    overrides_file().write_text(json.dumps({"plex_correct_tv_dirs": {"copper creek": "../Elsewhere (2008)"}}))
+    overrides_file().write_text(json.dumps({"plex-correct-tv-dirs": {"copper creek": "../Elsewhere (2008)"}}))
     folder = make_show("Copper Creek", ["Season 5/S05E16.mkv"])
     assert cli(folder, "--execute", "-y") == 3
     assert "[NEEDS YOU] Copper Creek: the override" in capsys.readouterr().out

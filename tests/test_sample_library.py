@@ -87,6 +87,6 @@ def test_check_compares_only_the_library_of_the_reporting_tool(tmp_path, capsys)
     manifest = tmp_path / "m.txt"
     manifest.write_text("[TV]\n\n## A\nexpect: A (2001)\nA - S01E01.mkv\n\n[Anime]\n\n## B\nexpect: B (2002)\nB - 01.mkv\n", encoding="utf-8")
     path = tmp_path / "report.json"
-    path.write_text(json.dumps({"tool": "plex_correct_anime_dirs", "folders": [{"folder": "B", "status": "rename", "proposed": "B (2002)"}]}))
+    path.write_text(json.dumps({"tool": "plex-correct-anime-dirs", "folders": [{"folder": "B", "status": "rename", "proposed": "B (2002)"}]}))
     assert sample.check(manifest, path) == 0
     assert "1 of 1 match" in capsys.readouterr().out

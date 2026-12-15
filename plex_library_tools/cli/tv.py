@@ -1,4 +1,4 @@
-"""plex_correct_tv_dirs: name TV show folders `Title (Year)` from evidence, never from a guess."""
+"""plex-correct-tv-dirs: name TV show folders `Title (Year)` from evidence, never from a guess."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ..sources.tmdb import TMDB
 from ..sources.tvdb import TVDB
 from . import common, runner
 
-PROG = "plex_correct_tv_dirs"
+PROG = "plex-correct-tv-dirs"
 DESCRIPTION = (
     "Rename TV show folders to `Title (Year)`. Each folder's name and files are compared with TVDB and "
     "TMDB, and a folder is renamed only when the evidence picks one show clearly. Without --execute, "

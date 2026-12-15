@@ -20,15 +20,15 @@ Repository = "https://github.com/samestrin/plex-library-tools"
 
 [project.scripts]
 plex-library-tools = "plex_library_tools.fastpath:home"
-plex_correct_tv_dirs = "plex_library_tools.fastpath:correct_tv_dirs"
-plex_correct_anime_dirs = "plex_library_tools.fastpath:correct_anime_dirs"
-plex_correct_dirs = "plex_library_tools.fastpath:correct_dirs"
-plex_make_seasons = "plex_library_tools.fastpath:make_seasons"
-plex_make_all_seasons = "plex_library_tools.fastpath:make_all_seasons"
-plex_make_shows = "plex_library_tools.fastpath:make_shows"
-plex_make_movie_years = "plex_library_tools.fastpath:make_movie_years"
-plex_make_movie_extras = "plex_library_tools.fastpath:make_movie_extras"
-plex_reduce_duplicates = "plex_library_tools.fastpath:reduce_duplicates"
+plex-correct-tv-dirs = "plex_library_tools.fastpath:correct_tv_dirs"
+plex-correct-anime-dirs = "plex_library_tools.fastpath:correct_anime_dirs"
+plex-correct-dirs = "plex_library_tools.fastpath:correct_dirs"
+plex-make-seasons = "plex_library_tools.fastpath:make_seasons"
+plex-make-all-seasons = "plex_library_tools.fastpath:make_all_seasons"
+plex-make-shows = "plex_library_tools.fastpath:make_shows"
+plex-make-movie-years = "plex_library_tools.fastpath:make_movie_years"
+plex-make-movie-extras = "plex_library_tools.fastpath:make_movie_extras"
+plex-reduce-duplicates = "plex_library_tools.fastpath:reduce_duplicates"
 
 [tool.setuptools.packages.find]
 include = ["plex_library_tools*"]

@@ -38,7 +38,7 @@ def test_the_version_loads_no_tool_module(flag):
 
 
 def test_other_arguments_run_the_tool(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["plex_make_movie_years", "--help"])
+    monkeypatch.setattr(sys, "argv", ["plex-make-movie-years", "--help"])
     with pytest.raises(SystemExit) as err:
         fastpath.make_movie_years()
-    assert err.value.code == 0 and capsys.readouterr().out.startswith("usage: plex_make_movie_years")
+    assert err.value.code == 0 and capsys.readouterr().out.startswith("usage: plex-make-movie-years")

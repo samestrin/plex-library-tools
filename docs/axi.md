@@ -24,7 +24,7 @@ AXI output never asks a question: `--execute` needs `-y`. `--verbose` and `--no-
 ## The result
 
 ```text
-tool: plex_make_movie_years
+tool: plex-make-movie-years
 version: 0.7.3
 path: /mnt/media/Movies
 dry_run: true
@@ -36,7 +36,7 @@ folders[3]{folder,status,to,reason}:
   Metropolis (1927) Restored (2010),move,"2010",the year is 2010
   Sintel (2010),move,"2010",the year is 2010
   His Girl Friday,ok,null,no year in the name; it stays
-help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 changes
+help[1]: Run `plex-make-movie-years /mnt/media/Movies --execute -y` to make 2 changes
 ```
 
 A run with no folder named (the current folder) is the home view: the result starts with `bin` (the tool's path, with your home folder as `~`) and `description` (what the tool does), then the rows.
@@ -59,7 +59,7 @@ A show tool with no database key, run with no folder named, lists the show folde
 
 An empty run says so: `counts` is `total: 0`, `folders: []`, and `help` names the folder to give instead. With `--min`, no line means no folder changes; an error (such as a report that could not be written) follows the paths as an `error` result.
 
-The override commands of `plex_correct_tv_dirs` and `plex_correct_anime_dirs` answer with an `override` object (`folder`, `name`, `action`), or with `count`, `file` and an `overrides` table for `--list-overrides`. They are idempotent: setting the same name again gives `action: unchanged`, removing an override that is not there gives `action: none` (a no-op), and asking for one that is not set gives `name: null` with a `help` line; all three exit 0. `--import-overrides` answers with `imported` (`added`, `skipped`, `already`, `file`) and a `skipped` table.
+The override commands of `plex-correct-tv-dirs` and `plex-correct-anime-dirs` answer with an `override` object (`folder`, `name`, `action`), or with `count`, `file` and an `overrides` table for `--list-overrides`. They are idempotent: setting the same name again gives `action: unchanged`, removing an override that is not there gives `action: none` (a no-op), and asking for one that is not set gives `name: null` with a `help` line; all three exit 0. `--import-overrides` answers with `imported` (`added`, `skipped`, `already`, `file`) and a `skipped` table.
 
 ## The home command
 
@@ -78,9 +78,9 @@ counts:
   movies: 0
   with_year: 1
 tools[9]{tool,does}:
-  plex_correct_tv_dirs,Rename TV show folders to Title (Year) with TVDB and TMDB
+  plex-correct-tv-dirs,Rename TV show folders to Title (Year) with TVDB and TMDB
   ...
-help[3]: Run `plex_correct_tv_dirs /mnt/media/TV` to see which show folders need a year or a better name,...
+help[3]: Run `plex-correct-tv-dirs /mnt/media/TV` to see which show folders need a year or a better name,...
 ```
 
 `looks_like` is `tv library`, `movie library`, `downloads`, `one show`, `one movie`, `not a media folder` or `empty folder`; `sampled: 50 of N folders` appears when there are more folders than it reads. `help` names the tools to run for that kind of folder.
@@ -103,7 +103,7 @@ An error is a result of its own on stdout, with a code, a message and, where one
 error:
   code: usage
   message: "unrecognized arguments: --stat"
-  hint: "Run `plex_make_movie_years --help`; valid flags: --help, --execute, --yes, ..."
+  hint: "Run `plex-make-movie-years --help`; valid flags: --help, --execute, --yes, ..."
 ```
 
 | Exit code | `code` | Meaning |

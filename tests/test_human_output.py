@@ -25,7 +25,7 @@ def test_the_terminal_output_of_errors_and_overrides_is_unchanged(tmp_path, tmp_
 
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
     assert correct_dirs.main([str(tmp_path / "missing")]) == 2
-    assert capsys.readouterr() == ("", f"plex_correct_dirs: {tmp_path / 'missing'} is not a folder\n")
+    assert capsys.readouterr() == ("", f"plex-correct-dirs: {tmp_path / 'missing'} is not a folder\n")
     assert tv.main(["--set-override", "Qwzx Show", "Qwzx Show"]) == 0
     assert capsys.readouterr().out == "override set: Qwzx Show -> Qwzx Show (year from the databases)\n"
     assert tv.main(["--get-override", "Missing"]) == 0  # nothing set is an answer, not an error

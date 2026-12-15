@@ -86,7 +86,7 @@ HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}  # PQ (HDR10, Dolby Vision) and HL
 
 @dataclass(frozen=True)
 class MediaFile:
-    """What plex_reduce_duplicates compares between copies of one episode or movie."""
+    """What plex-reduce-duplicates compares between copies of one episode or movie."""
 
     height: int
     duration: float  # seconds

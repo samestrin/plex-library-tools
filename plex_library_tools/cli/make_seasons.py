@@ -1,4 +1,4 @@
-"""plex_make_seasons and plex_make_all_seasons: put each episode, and its subtitles, in its season folder."""
+"""plex-make-seasons and plex-make-all-seasons: put each episode, and its subtitles, in its season folder."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from ..reduce import load_settings, load_workers, rank_copies
 from ..seasons import TRASH, apply_seasons, plan_show
 from . import common, runner
 
-PROG_ONE = "plex_make_seasons"
-PROG_ALL = "plex_make_all_seasons"
+PROG_ONE = "plex-make-seasons"
+PROG_ALL = "plex-make-all-seasons"
 DESCRIPTION = (
     "Move each episode into its season folder (Season 1, or the Season 01 or Specials folder the show already has), "
     "with its subtitles. Samples stay where they are, a folder with archives and no video is flagged, and nothing "
@@ -37,7 +37,7 @@ def build_parser(prog: str):
     common.add_review(parser)
     group = parser.add_argument_group("Clashes", "When two files would get the same name in a season folder.")
     group.add_argument("--preserve-best", action="store_true",
-                       help=f"keep the best copy by the plex_reduce_duplicates rules and move the others to {TRASH} "
+                       help=f"keep the best copy by the plex-reduce-duplicates rules and move the others to {TRASH} "
                             "(needs ffprobe; without it, or when the rules cannot tell, the show needs you)")
     group.add_argument("--library", choices=("tv", "anime"), default="tv",
                        help="with --preserve-best: whose duplicates settings rank the copies (default: tv)")
@@ -68,7 +68,7 @@ def _main(prog: str, argv: Optional[List[str]], library: bool) -> int:
         try:
             settings, workers = load_settings(args.library), load_workers()
         except ValueError as err:
-            return common.fail(args, prog, common.EXIT_USAGE, str(err), "Run `plex_reduce_duplicates --help` for the values each setting takes")
+            return common.fail(args, prog, common.EXIT_USAGE, str(err), "Run `plex-reduce-duplicates --help` for the values each setting takes")
         if shutil.which("ffprobe") is None:
             print(f"{prog}: ffprobe is not installed: --preserve-best cannot rank copies, and those shows need you", file=sys.stderr)
             settings = None

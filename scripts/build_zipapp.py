@@ -15,15 +15,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = {
     "plex-library-tools": "plex_library_tools.cli.home",
-    "plex_correct_tv_dirs": "plex_library_tools.cli.tv",
-    "plex_correct_anime_dirs": "plex_library_tools.cli.anime",
-    "plex_correct_dirs": "plex_library_tools.cli.correct_dirs",
-    "plex_make_seasons": "plex_library_tools.cli.make_seasons:main_one",
-    "plex_make_all_seasons": "plex_library_tools.cli.make_seasons:main_all",
-    "plex_make_shows": "plex_library_tools.cli.make_shows",
-    "plex_make_movie_years": "plex_library_tools.cli.make_movie_years",
-    "plex_make_movie_extras": "plex_library_tools.cli.make_movie_extras",
-    "plex_reduce_duplicates": "plex_library_tools.cli.reduce_duplicates",
+    "plex-correct-tv-dirs": "plex_library_tools.cli.tv",
+    "plex-correct-anime-dirs": "plex_library_tools.cli.anime",
+    "plex-correct-dirs": "plex_library_tools.cli.correct_dirs",
+    "plex-make-seasons": "plex_library_tools.cli.make_seasons:main_one",
+    "plex-make-all-seasons": "plex_library_tools.cli.make_seasons:main_all",
+    "plex-make-shows": "plex_library_tools.cli.make_shows",
+    "plex-make-movie-years": "plex_library_tools.cli.make_movie_years",
+    "plex-make-movie-extras": "plex_library_tools.cli.make_movie_extras",
+    "plex-reduce-duplicates": "plex_library_tools.cli.reduce_duplicates",
 }
 
 
