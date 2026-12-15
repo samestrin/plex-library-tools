@@ -9,6 +9,8 @@ Command-line tools for large Plex libraries: fix folder names by looking each sh
 
 [![CI](https://github.com/samestrin/plex-library-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/samestrin/plex-library-tools/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+How the folder naming works: [Evidence-Based Folder Naming for Plex: TVDB, TMDB, AniList and LLM Tie-Breaks](https://dev.to/samestrin/evidence-based-folder-naming-for-plex-tvdb-tmdb-anilist-and-llm-tie-breaks-42he) (DEV).
+
 ## Why
 
 - **A large library is too big to fix inside Plex.** Plex fixes a wrong match one show at a time, by hand, and never renames or moves your files. These tools work on the folders themselves: a whole library, one show, or one season, in one command.
