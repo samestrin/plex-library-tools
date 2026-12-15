@@ -1,4 +1,4 @@
-"""plex_make_movie_extras' rules: move a movie's extras into the folders Plex reads for them.
+"""plex-make-movie-extras' rules: move a movie's extras into the folders Plex reads for them.
 
 Plex shows a video in `Trailers/`, `Featurettes/`, `Deleted Scenes/` and the like as an extra of
 the movie, with its file name as the title. A video in any other folder (`Extras/`, `Bonus/`,

@@ -1,4 +1,4 @@
-"""plex_make_movie_extras: move each movie's extras into the folders Plex reads for them."""
+"""plex-make-movie-extras: move each movie's extras into the folders Plex reads for them."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ..extras import apply_extras, movie_targets, plan_movie
 from ..models import Decision
 from . import common, runner
 
-PROG = "plex_make_movie_extras"
+PROG = "plex-make-movie-extras"
 DESCRIPTION = (
     "Move each movie's extras into the folders Plex reads for them (Trailers, Featurettes, Deleted Scenes, Behind The "
     "Scenes, Interviews, Scenes, Shorts, Other): videos in Extras, Bonus or Special Features folders, and loose videos "

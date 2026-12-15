@@ -28,17 +28,17 @@ Sleep 300ms
 Enter
 Sleep 1.5s
 
-Type "plex_correct_dirs downloads"
+Type "plex-correct-dirs downloads"
 Sleep 300ms
 Enter
 Sleep 3s
 
-Type "plex_correct_dirs downloads --execute -y && plex_make_shows downloads --execute -y"
+Type "plex-correct-dirs downloads --execute -y && plex-make-shows downloads --execute -y"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && plex_make_all_seasons downloads --execute -y"
+Type "clear && plex-make-all-seasons downloads --execute -y"
 Sleep 300ms
 Enter
 Sleep 3s

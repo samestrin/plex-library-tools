@@ -4,6 +4,10 @@ All notable changes to plex-library-tools are documented in this file. The forma
 
 ## [Unreleased]
 
+### Changed
+
+- The tool commands now use dashes, the same as `plex-library-tools`: `plex-correct-tv-dirs`, `plex-correct-anime-dirs`, `plex-correct-dirs`, `plex-make-shows`, `plex-make-seasons`, `plex-make-all-seasons`, `plex-make-movie-years`, `plex-make-movie-extras` and `plex-reduce-duplicates`. The release `.pyz` files have the new names too. The old underscore names are gone. Older entries below keep the names the tools had then.
+
 ## [0.7.3] - 2026-12-11
 
 ### Added

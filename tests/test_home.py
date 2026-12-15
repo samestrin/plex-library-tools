@@ -61,11 +61,11 @@ def test_the_home_view_names_the_tool_and_lists_the_tools(run, tmp_path):
 
 @pytest.mark.parametrize("rels,kind,first_step", [
     (["Show A/Season 1/Show A - S01E01.mkv", "Show B (2004)/Season 2/x.S02E01.mkv", "Show C/Show C - S01E02.mkv"],
-     "tv library", "plex_correct_tv_dirs"),
-    (["Movie A (2001)/Movie A (2001).mkv", "Movie B/Movie B.mkv", "2010/Movie C (2010)/c.mkv"], "movie library", "plex_make_movie_years"),
-    (["Show.S01E01.1080p.WEB.mkv", "Movie.Name.2020.1080p.BluRay.x264-GRP/m.mkv", "Show.S02.1080p-GRP/"], "downloads", "plex_correct_dirs"),
-    (["Season 1/Show - S01E01.mkv", "Show - S02E01.mkv"], "one show", "plex_make_seasons"),
-    (["Movie (2020).mkv", "Extras/Trailer.mkv"], "one movie", "plex_make_movie_extras"),
+     "tv library", "plex-correct-tv-dirs"),
+    (["Movie A (2001)/Movie A (2001).mkv", "Movie B/Movie B.mkv", "2010/Movie C (2010)/c.mkv"], "movie library", "plex-make-movie-years"),
+    (["Show.S01E01.1080p.WEB.mkv", "Movie.Name.2020.1080p.BluRay.x264-GRP/m.mkv", "Show.S02.1080p-GRP/"], "downloads", "plex-correct-dirs"),
+    (["Season 1/Show - S01E01.mkv", "Show - S02E01.mkv"], "one show", "plex-make-seasons"),
+    (["Movie (2020).mkv", "Extras/Trailer.mkv"], "one movie", "plex-make-movie-extras"),
     (["notes.txt", "src/"], "not a media folder", None),
 ])
 def test_the_home_view_says_what_the_folder_looks_like(run, tmp_path, rels, kind, first_step):
@@ -126,7 +126,7 @@ def test_a_show_with_only_specials_is_one_show(run, tmp_path):
 
 def test_many_loose_movie_files_are_downloads_not_one_movie(run, tmp_path):
     data = view(run, tree(tmp_path, *[f"Movie {c} (2001).mkv" for c in "ABCDE"]))
-    assert data["looks_like"] == "downloads" and data["help"][0].startswith("Run `plex_correct_dirs ")
+    assert data["looks_like"] == "downloads" and data["help"][0].startswith("Run `plex-correct-dirs ")
 
 
 def test_an_unreadable_folder_is_an_error(run, tmp_path, monkeypatch):

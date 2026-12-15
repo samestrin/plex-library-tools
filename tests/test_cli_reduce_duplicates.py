@@ -125,7 +125,7 @@ def test_the_report_has_the_moves(run, library, tmp_path_factory):
     report = tmp_path_factory.mktemp("r") / "r.json"
     run(library, "--report", report)
     data = json.loads(report.read_text())
-    assert data["tool"] == "plex_reduce_duplicates"
+    assert data["tool"] == "plex-reduce-duplicates"
     show = next(f for f in data["folders"] if f["folder"] == "Copper Creek")
     assert show["moves"] == [{"from": "Copper Creek/Show.S01E01.1080p.mkv", "to": ".plex_trash/Copper Creek/Show.S01E01.1080p.mkv"}]
 

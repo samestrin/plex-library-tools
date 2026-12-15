@@ -1,4 +1,4 @@
-"""plex_make_shows: gather loose episode releases into one folder per show."""
+"""plex-make-shows: gather loose episode releases into one folder per show."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from ..seasons import apply_moves
 from ..shows import plan_library
 from . import common, runner
 
-PROG = "plex_make_shows"
+PROG = "plex-make-shows"
 DESCRIPTION = (
     "Gather loose episode releases (Show.S01, Show.S01E02.mkv, [Group] Show - 05) into one folder per show: "
     "the show folder that is already there (Ashfall (2014)), or a new one with the clean title. Run "
-    "plex_make_all_seasons next. Nothing is written over or deleted. Without --execute, nothing is changed."
+    "plex-make-all-seasons next. Nothing is written over or deleted. Without --execute, nothing is changed."
 )
 
 

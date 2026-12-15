@@ -1,4 +1,4 @@
-"""plex_reduce_duplicates: keep the best copy of each episode or movie, and move the others to a trash folder."""
+"""plex-reduce-duplicates: keep the best copy of each episode or movie, and move the others to a trash folder."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ..reduce import CENSOR_TAGS, KINDS, MAX_WORKERS, SOURCES, STEPS, WORKERS, l
 from ..seasons import apply_moves
 from . import common, runner
 
-PROG = "plex_reduce_duplicates"
+PROG = "plex-reduce-duplicates"
 DESCRIPTION = (
     "Find copies of the same episode (or movie) and keep the best one: it plays to the end, then wins on your "
     "language order and the resolution (and, when you set an order for them, censorship and source), then HDR, "

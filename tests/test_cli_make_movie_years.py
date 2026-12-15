@@ -47,7 +47,7 @@ def test_the_report_has_the_moves(run, movies, tmp_path_factory):
     report = tmp_path_factory.mktemp("r") / "r.json"
     run(movies, "--report", report)
     data = json.loads(report.read_text())
-    assert data["tool"] == "plex_make_movie_years"
+    assert data["tool"] == "plex-make-movie-years"
     saltmere = next(f for f in data["folders"] if f["folder"] == "Saltmere (2021)")
     assert saltmere["moves"] == [{"from": "Saltmere (2021)", "to": "2021/Saltmere (2021)"}]
 

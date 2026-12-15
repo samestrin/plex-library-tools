@@ -1,4 +1,4 @@
-"""plex_make_movie_years: move each movie folder into a folder named after its year."""
+"""plex-make-movie-years: move each movie folder into a folder named after its year."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from ..seasons import apply_moves
 from ..years import plan_library
 from . import common, runner
 
-PROG = "plex_make_movie_years"
+PROG = "plex-make-movie-years"
 DESCRIPTION = (
     "Move each movie folder into a folder named after its year: Saltmere (2021) -> 2021/Saltmere (2021). The year is the "
-    "last (YYYY) in the name. Run plex_correct_dirs first. Nothing is written over. Without --execute, nothing is changed."
+    "last (YYYY) in the name. Run plex-correct-dirs first. Nothing is written over. Without --execute, nothing is changed."
 )
 
 

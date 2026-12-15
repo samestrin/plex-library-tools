@@ -1,4 +1,4 @@
-"""plex_make_movie_years' rules: move each movie folder into a folder named after its year.
+"""plex-make-movie-years' rules: move each movie folder into a folder named after its year.
 
 `Saltmere (2021)` goes to `2021/Saltmere (2021)`. The year is the last `(YYYY)` or `[YYYY]` in
 the name, so `Movie (2001) Remastered (2020)` goes to `2020/`. Nothing is written over.

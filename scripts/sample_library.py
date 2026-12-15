@@ -1,7 +1,7 @@
 """A sample library for trying the tools: build it from samples/library.txt, run a tool, check its report.
 
   uv run python scripts/sample_library.py build /tmp/plt-sample
-  plex_correct_tv_dirs /tmp/plt-sample/TV --report tv.json
+  plex-correct-tv-dirs /tmp/plt-sample/TV --report tv.json
   uv run python scripts/sample_library.py check tv.json
 
 The files are empty; the tools read only names. A dry run never changes them.
@@ -20,7 +20,7 @@ from typing import List
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "samples" / "library.txt"
 RANGE_RE = re.compile(r"\{(\d+)\.\.(\d+)\}")
-LIBRARIES = {"plex_correct_tv_dirs": "TV", "plex_correct_anime_dirs": "Anime"}
+LIBRARIES = {"plex-correct-tv-dirs": "TV", "plex-correct-anime-dirs": "Anime"}
 
 
 @dataclass

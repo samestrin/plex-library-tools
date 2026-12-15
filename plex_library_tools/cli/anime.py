@@ -1,4 +1,4 @@
-"""plex_correct_anime_dirs: name anime folders `Title (Year)` from evidence, with AniList as a source."""
+"""plex-correct-anime-dirs: name anime folders `Title (Year)` from evidence, with AniList as a source."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ..scoring import ANIME_ACCEPT, safe_title, target_name
 from ..sources.anilist import AniList
 from . import common, runner, tv
 
-PROG = "plex_correct_anime_dirs"
+PROG = "plex-correct-anime-dirs"
 DESCRIPTION = (
     "Rename anime folders to `Title (Year)`. Each folder's name and files are compared with AniList (no key "
     "needed), and with TMDB and TVDB when their keys are set; a folder is renamed only when the evidence picks "

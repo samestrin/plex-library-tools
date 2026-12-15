@@ -59,7 +59,7 @@ def test_the_report_has_the_moves_relative_to_the_library(run, downloads, tmp_pa
     report = tmp_path_factory.mktemp("r") / "r.json"
     run(downloads, "--report", report)
     data = json.loads(report.read_text())
-    assert data["tool"] == "plex_make_shows"
+    assert data["tool"] == "plex-make-shows"
     ashfall = next(f for f in data["folders"] if f["folder"] == "Ashfall")
     assert {"from": "Ashfall.S05E06.mkv", "to": "Ashfall (2014)/Ashfall.S05E06.mkv"} in ashfall["moves"]
 

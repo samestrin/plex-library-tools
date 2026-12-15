@@ -2,8 +2,8 @@
 # shows, empty files, and the right answer for each folder. No title here comes from anyone's own library.
 #
 # Build it:  uv run python scripts/sample_library.py build /tmp/plt-sample
-# Run it:    plex_correct_tv_dirs /tmp/plt-sample/TV --report tv.json
-#            plex_correct_anime_dirs /tmp/plt-sample/Anime --report anime.json
+# Run it:    plex-correct-tv-dirs /tmp/plt-sample/TV --report tv.json
+#            plex-correct-anime-dirs /tmp/plt-sample/Anime --report anime.json
 # Check it:  uv run python scripts/sample_library.py check tv.json
 #
 # Format: [TV] or [Anime] starts a library; "## Name" starts a show folder;

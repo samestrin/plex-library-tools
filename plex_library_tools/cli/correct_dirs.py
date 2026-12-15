@@ -1,4 +1,4 @@
-"""plex_correct_dirs: clean release names in a folder, and give each loose video a folder of its own."""
+"""plex-correct-dirs: clean release names in a folder, and give each loose video a folder of its own."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ..net.config import get_setting
 from ..rename import rename_folder
 from . import common, runner
 
-PROG = "plex_correct_dirs"
+PROG = "plex-correct-dirs"
 DESCRIPTION = (
     "Clean the names in a folder: release tags go, the year goes in parentheses and the resolution in "
     "brackets (Movie.Name.2020.1080p.BluRay.x264-GRP -> Movie Name (2020) [1080p]). A loose video gets a "

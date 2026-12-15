@@ -42,7 +42,7 @@ CODE_NAMES = {EXIT_ERROR: "error", EXIT_USAGE: "usage"}
 ROW_LIMIT = 50  # rows in AXI output before --full
 REASON_LIMIT = 200  # characters of a reason in an AXI row
 ORDER = ("rename", "renamed", "move", "moved", "needs_you", "archives", "error", "ok")  # AXI rows: changes first
-SHOW_TOOLS = ("plex_correct_tv_dirs", "plex_correct_anime_dirs")
+SHOW_TOOLS = ("plex-correct-tv-dirs", "plex-correct-anime-dirs")
 
 
 def output_setting() -> str:

@@ -41,21 +41,21 @@ def test_axi_prints_one_toon_result_with_counts_rows_and_next_steps(run, movies)
     _, json_out, _ = run(movies, "--json")
     data = json.loads(json_out)
     assert out == encode(data) + "\n"  # the same data, as TOON
-    assert data["tool"] == "plex_make_movie_years" and data["dry_run"] is True
+    assert data["tool"] == "plex-make-movie-years" and data["dry_run"] is True
     assert data["counts"] == {"total": 3, "move": 1, "ok": 1, "needs_you": 1}
     assert [r["status"] for r in data["folders"]] == ["move", "needs_you", "ok"]  # changes first, then what needs you
     assert data["folders"][0] == {"folder": "Saltmere (2021)", "status": "move", "to": "2021", "reason": "the year is 2021"}
     assert any("--execute -y" in line for line in data["help"])
-    assert out.startswith("tool: plex_make_movie_years\n") and "folders[3]{folder,status,to,reason}:" in out
+    assert out.startswith("tool: plex-make-movie-years\n") and "folders[3]{folder,status,to,reason}:" in out
 
 
 def test_axi_is_the_default_when_stdout_is_not_a_terminal(run, movies, monkeypatch):
     monkeypatch.delenv("PLT_OUTPUT")
-    assert run(movies)[1].startswith("tool: plex_make_movie_years\n")
+    assert run(movies)[1].startswith("tool: plex-make-movie-years\n")
     monkeypatch.setenv("PLT_OUTPUT", "human")
     assert run(movies)[1].startswith("[NEEDS YOU] Lowtide (2016)")
     monkeypatch.setenv("PLT_OUTPUT", "axi")
-    assert run(movies)[1].startswith("tool: plex_make_movie_years\n")
+    assert run(movies)[1].startswith("tool: plex-make-movie-years\n")
 
 
 def test_a_bad_output_setting_is_a_usage_error(run, movies, monkeypatch):
@@ -85,7 +85,7 @@ def test_errors_are_structured_on_stdout(run, tmp_path):
     code, out, err = run(tmp_path / "missing", "--axi")
     assert code == 2 and err == ""
     assert out == encode({"error": {"code": "usage", "message": f"{tmp_path / 'missing'} is not a folder",
-                                    "hint": "Run `plex_make_movie_years <folder>` with a folder that exists"}}) + "\n"
+                                    "hint": "Run `plex-make-movie-years <folder>` with a folder that exists"}}) + "\n"
 
 
 def test_a_held_lock_is_exit_1(run, movies, monkeypatch):
@@ -233,19 +233,19 @@ def test_an_unknown_field_is_a_usage_error_listing_the_fields(run, movies):
 def test_the_home_view_names_the_tool_when_no_path_is_given(run, movies, monkeypatch):
     import os
 
-    fake = os.path.join(os.environ["HOME"], "bin", "plex_make_movie_years")
+    fake = os.path.join(os.environ["HOME"], "bin", "plex-make-movie-years")
     monkeypatch.setattr(runner.common.sys, "argv", [fake])
     monkeypatch.chdir(movies)
     data = json.loads(run("--json")[1])
-    assert data["bin"] == "~/bin/plex_make_movie_years"
+    assert data["bin"] == "~/bin/plex-make-movie-years"
     assert data["description"].startswith("Move each movie folder into a folder named after its year")
     assert "bin" not in json.loads(run(movies, "--json")[1])  # a run on a named folder is not the home view
 
 
 def test_bin_finds_a_bare_program_name_on_path(monkeypatch, tmp_path):
-    tool = tmp_path / "plex_make_movie_years"
+    tool = tmp_path / "plex-make-movie-years"
     tool.write_text("")
-    monkeypatch.setattr(runner.common.sys, "argv", ["plex_make_movie_years"])
+    monkeypatch.setattr(runner.common.sys, "argv", ["plex-make-movie-years"])
     monkeypatch.setattr(runner.common.shutil, "which", lambda name: str(tool))
     assert runner.common.executable() == str(tool.resolve())
 
@@ -255,7 +255,7 @@ def test_overrides_are_idempotent(run, monkeypatch):
     assert code == 0 and out == encode({"override": {"folder": "Missing", "action": "none", "note": "no override to remove (no-op)"}}) + "\n"
     code, out, _ = run("--axi", "--get-override", "Missing", tool=tv)
     assert code == 0 and out == encode({"override": {"folder": "Missing", "name": None}, "help": [
-        'Run `plex_correct_tv_dirs --set-override "Missing" "<name>"` to set one']}) + "\n"
+        'Run `plex-correct-tv-dirs --set-override "Missing" "<name>"` to set one']}) + "\n"
     run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
     code, out, _ = run("--axi", "--set-override", "Qwzx Show", "Qwzx Show (2001)", tool=tv)
     assert code == 0 and "action: unchanged" in out

@@ -65,7 +65,7 @@ def test_the_report_lists_each_item(cli, downloads, tmp_path_factory):
     report = tmp_path_factory.mktemp("r") / "r.json"
     cli(downloads, "--report", report)
     data = json.loads(report.read_text())
-    assert data["tool"] == "plex_correct_dirs" and data["dry_run"] is True
+    assert data["tool"] == "plex-correct-dirs" and data["dry_run"] is True
     moved = next(f for f in data["folders"] if f["status"] == "move")
     assert moved["moves"] == [{"from": "Other.Film.2019.720p.WEB.mkv", "to": "Other Film (2019) [720p]/Other.Film.2019.720p.WEB.mkv"}]
 

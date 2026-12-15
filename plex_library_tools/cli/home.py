@@ -24,15 +24,15 @@ PROG = "plex-library-tools"
 DESCRIPTION = ("Command-line tools for large Plex libraries: fix folder names with TVDB, TMDB and AniList, sort seasons, "
                "movie years and extras, and set aside duplicates.")
 TOOLS = (
-    ("plex_correct_tv_dirs", "Rename TV show folders to Title (Year) with TVDB and TMDB"),
-    ("plex_correct_anime_dirs", "Rename anime folders the same way with AniList too"),
-    ("plex_correct_dirs", "Clean release names and give each loose video a folder"),
-    ("plex_make_shows", "Gather loose episode releases into one folder per show"),
-    ("plex_make_seasons", "Move one show's episodes into season folders"),
-    ("plex_make_all_seasons", "Move every show's episodes into season folders"),
-    ("plex_make_movie_years", "Move each movie folder into its year folder"),
-    ("plex_make_movie_extras", "Move movie extras into Plex's extras folders"),
-    ("plex_reduce_duplicates", "Keep the best copy of each episode or movie and trash the rest"),
+    ("plex-correct-tv-dirs", "Rename TV show folders to Title (Year) with TVDB and TMDB"),
+    ("plex-correct-anime-dirs", "Rename anime folders the same way with AniList too"),
+    ("plex-correct-dirs", "Clean release names and give each loose video a folder"),
+    ("plex-make-shows", "Gather loose episode releases into one folder per show"),
+    ("plex-make-seasons", "Move one show's episodes into season folders"),
+    ("plex-make-all-seasons", "Move every show's episodes into season folders"),
+    ("plex-make-movie-years", "Move each movie folder into its year folder"),
+    ("plex-make-movie-extras", "Move movie extras into Plex's extras folders"),
+    ("plex-reduce-duplicates", "Keep the best copy of each episode or movie and trash the rest"),
 )
 SAMPLE = 50  # folders looked into, one level down
 EXTRAS_NAMES = re.compile(r"^(?:extras?|bonus(?:es| ?features| ?material)?|special ?features|featurettes?|trailers|behind ?the ?scenes|"
@@ -120,20 +120,20 @@ def look(folder: Path) -> dict:
 def next_steps(kind: str, folder: Path) -> List[str]:
     here = shlex.quote(str(folder))
     anime = "anime" in folder.name.lower()
-    show_tool = "plex_correct_anime_dirs" if anime else "plex_correct_tv_dirs"
+    show_tool = "plex-correct-anime-dirs" if anime else "plex-correct-tv-dirs"
     steps = {
         "tv library": [f"Run `{show_tool} {here}` to see which show folders need a year or a better name",
-                       f"Run `plex_make_all_seasons {here}` to sort episodes into season folders",
-                       f"Run `plex_reduce_duplicates {here}{' --library anime' if anime else ''}` to find duplicate episodes"],
-        "movie library": [f"Run `plex_make_movie_years {here}` to sort movie folders into year folders",
-                          f"Run `plex_make_movie_extras {here}` to move extras where Plex finds them",
-                          f"Run `plex_reduce_duplicates {here} --library movies` to find duplicate copies"],
-        "downloads": [f"Run `plex_correct_dirs {here}` to clean release names and give loose videos a folder",
-                      f"Run `plex_make_shows {here}` to gather episode releases into show folders"],
-        "one show": [f"Run `plex_make_seasons {here}` to sort its episodes into season folders",
+                       f"Run `plex-make-all-seasons {here}` to sort episodes into season folders",
+                       f"Run `plex-reduce-duplicates {here}{' --library anime' if anime else ''}` to find duplicate episodes"],
+        "movie library": [f"Run `plex-make-movie-years {here}` to sort movie folders into year folders",
+                          f"Run `plex-make-movie-extras {here}` to move extras where Plex finds them",
+                          f"Run `plex-reduce-duplicates {here} --library movies` to find duplicate copies"],
+        "downloads": [f"Run `plex-correct-dirs {here}` to clean release names and give loose videos a folder",
+                      f"Run `plex-make-shows {here}` to gather episode releases into show folders"],
+        "one show": [f"Run `plex-make-seasons {here}` to sort its episodes into season folders",
                      f"Run `{show_tool} {here}` to check the folder's name and year"],
-        "one movie": [f"Run `plex_make_movie_extras {here}` to move its extras where Plex finds them",
-                      f"Run `plex_reduce_duplicates {here} --library movies` to find duplicate copies"],
+        "one movie": [f"Run `plex-make-movie-extras {here}` to move its extras where Plex finds them",
+                      f"Run `plex-reduce-duplicates {here} --library movies` to find duplicate copies"],
     }
     return steps.get(kind, [f"Run `{PROG}` in a Plex library folder (TV, anime or movies), or run a tool on one: `<tool> <folder>`",
                             "Run `<tool> --help` for a tool's flags and examples"])

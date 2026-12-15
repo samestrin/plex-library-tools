@@ -36,7 +36,7 @@ uv tool install git+https://github.com/samestrin/plex-library-tools.git
 Or run a tool once, with nothing installed:
 
 ```sh
-uvx --from git+https://github.com/samestrin/plex-library-tools.git plex_correct_anime_dirs --help
+uvx --from git+https://github.com/samestrin/plex-library-tools.git plex-correct-anime-dirs --help
 ```
 
 From source:
@@ -45,7 +45,7 @@ From source:
 git clone https://github.com/samestrin/plex-library-tools.git
 cd plex-library-tools
 uv sync
-uv run plex_correct_tv_dirs --help
+uv run plex-correct-tv-dirs --help
 ```
 
 For an agent, there are two ways; you need only one. The tools answer agents with [AXI output](#output-and-exit-codes) either way.
@@ -77,8 +77,8 @@ Set one database key (see [Configuration](#configuration)), do a dry run on your
 
 ```sh
 export TMDB_READ_ACCESS_TOKEN=...
-plex_correct_tv_dirs /mnt/media/TV
-plex_correct_tv_dirs /mnt/media/TV --execute
+plex-correct-tv-dirs /mnt/media/TV
+plex-correct-tv-dirs /mnt/media/TV --execute
 ```
 
 ```text
@@ -100,26 +100,26 @@ plex_correct_tv_dirs /mnt/media/TV --execute
 | Command | What it does |
 |---|---|
 | `plex-library-tools` | The home view: what the current folder looks like (a TV or movie library, downloads, one show or movie) and which tool to run; `setup` adds it to agent sessions. |
-| `plex_correct_tv_dirs PATH` | Rename TV show folders to `Title (Year)` from the evidence in each folder, TVDB and TMDB. `PATH` is a library (each subfolder is a show) or one show folder. |
-| `plex_correct_anime_dirs PATH` | The same for anime, with AniList as well. |
-| `plex_correct_dirs PATH` | Clean the release names in a folder (`Movie.Name.2020.1080p.BluRay.x264-GRP` becomes `Movie Name (2020) [1080p]`), and give each loose video a folder of its own. |
-| `plex_make_shows PATH` | Gather loose episode releases (`Show.S05E06.mkv`, `Show.S02.1080p-GRP/`) into one folder per show. |
-| `plex_make_seasons PATH` | Move each episode of one show folder, with its subtitles, into its season folder. |
-| `plex_make_all_seasons PATH` | The same for each show folder in a library. |
-| `plex_make_movie_years PATH` | Move each movie folder into a folder named after its year (`2010/Movie (2010)`). |
-| `plex_make_movie_extras PATH` | Move each movie's extras (trailers, featurettes, deleted scenes) into the folders Plex reads for them. |
-| `plex_reduce_duplicates PATH` | Keep the best copy of each episode or movie, and move the other copies to a trash folder. |
+| `plex-correct-tv-dirs PATH` | Rename TV show folders to `Title (Year)` from the evidence in each folder, TVDB and TMDB. `PATH` is a library (each subfolder is a show) or one show folder. |
+| `plex-correct-anime-dirs PATH` | The same for anime, with AniList as well. |
+| `plex-correct-dirs PATH` | Clean the release names in a folder (`Movie.Name.2020.1080p.BluRay.x264-GRP` becomes `Movie Name (2020) [1080p]`), and give each loose video a folder of its own. |
+| `plex-make-shows PATH` | Gather loose episode releases (`Show.S05E06.mkv`, `Show.S02.1080p-GRP/`) into one folder per show. |
+| `plex-make-seasons PATH` | Move each episode of one show folder, with its subtitles, into its season folder. |
+| `plex-make-all-seasons PATH` | The same for each show folder in a library. |
+| `plex-make-movie-years PATH` | Move each movie folder into a folder named after its year (`2010/Movie (2010)`). |
+| `plex-make-movie-extras PATH` | Move each movie's extras (trailers, featurettes, deleted scenes) into the folders Plex reads for them. |
+| `plex-reduce-duplicates PATH` | Keep the best copy of each episode or movie, and move the other copies to a trash folder. |
 
 Every tool is a dry run until you add `--execute`. With `--execute` it asks once before it changes anything; `-y` skips the question (needed in cron).
 
-A typical order for new downloads: `plex_correct_dirs`, then `plex_make_shows`, then `plex_make_all_seasons`, then `plex_correct_tv_dirs` or `plex_correct_anime_dirs`. For movies: `plex_correct_dirs`, then `plex_make_movie_years`, then `plex_make_movie_extras`. Run `plex_reduce_duplicates` on a library at any time.
+A typical order for new downloads: `plex-correct-dirs`, then `plex-make-shows`, then `plex-make-all-seasons`, then `plex-correct-tv-dirs` or `plex-correct-anime-dirs`. For movies: `plex-correct-dirs`, then `plex-make-movie-years`, then `plex-make-movie-extras`. Run `plex-reduce-duplicates` on a library at any time.
 
 ### TV shows
 
 Use `--verbose` to see why a folder got its name: each candidate with its score, and each show that was ruled out.
 
 ```sh
-plex_correct_tv_dirs "/mnt/media/TV/Flash Gordon" --verbose
+plex-correct-tv-dirs "/mnt/media/TV/Flash Gordon" --verbose
 ```
 
 ```text
@@ -136,10 +136,10 @@ A renamed folder gets the database's title in English, as Plex shows it (a show 
 
 ### Anime
 
-`plex_correct_anime_dirs` takes the same flags as `plex_correct_tv_dirs`, and one more. It searches AniList for English, romaji and Japanese titles (no key needed), and TMDB and TVDB too when their keys are set. A folder named in romaji gets the English title, and a fansub release name (`[Group] Title - 01 (1080p) [ABCD1234]`) is read the same way as a clean folder name.
+`plex-correct-anime-dirs` takes the same flags as `plex-correct-tv-dirs`, and one more. It searches AniList for English, romaji and Japanese titles (no key needed), and TMDB and TVDB too when their keys are set. A folder named in romaji gets the English title, and a fansub release name (`[Group] Title - 01 (1080p) [ABCD1234]`) is read the same way as a clean folder name.
 
 ```sh
-plex_correct_anime_dirs /mnt/media/Anime
+plex-correct-anime-dirs /mnt/media/Anime
 ```
 
 How it differs from the TV tool:
@@ -151,10 +151,10 @@ How it differs from the TV tool:
 
 ### Release names
 
-`plex_correct_dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `--verbose`, `--debug`, `--version`) and one more, `--no-resolution`.
+`plex-correct-dirs` works on one folder, such as a downloads folder. It uses no database and no LLM, and takes the flags every tool has (`--execute`, `-y`, `--report`, `--no-color`, `--verbose`, `--debug`, `--version`) and one more, `--no-resolution`.
 
 ```sh
-plex_correct_dirs /mnt/downloads
+plex-correct-dirs /mnt/downloads
 ```
 
 ```text
@@ -176,10 +176,10 @@ plex_correct_dirs /mnt/downloads
 
 ### Shows from releases
 
-`plex_make_shows` works on one folder, such as a downloads folder that also holds show folders. It takes only the shared flags.
+`plex-make-shows` works on one folder, such as a downloads folder that also holds show folders. It takes only the shared flags.
 
 ```sh
-plex_make_shows /mnt/downloads --verbose
+plex-make-shows /mnt/downloads --verbose
 ```
 
 ```text
@@ -202,10 +202,10 @@ plex_make_shows /mnt/downloads --verbose
 
 ### Season folders
 
-`plex_make_seasons` works on one show folder; `plex_make_all_seasons` works on each show folder in a library. Besides the shared flags, both take `--preserve-best`, `--library` and `--review` (below).
+`plex-make-seasons` works on one show folder; `plex-make-all-seasons` works on each show folder in a library. Besides the shared flags, both take `--preserve-best`, `--library` and `--review` (below).
 
 ```sh
-plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
+plex-make-seasons "/mnt/media/TV/Ashfall (2014)" --verbose
 ```
 
 ```text
@@ -221,16 +221,16 @@ plex_make_seasons "/mnt/media/TV/Ashfall (2014)" --verbose
 - Samples stay where they are. A show folder with archives (`.rar`, `.r00`, `.zip`, `.7z`) and no video is `[ARCHIVES ONLY]`: extract them first.
 - When two files would get the same name (two downloads of one episode, or a file already in the season folder):
   - A copy that is byte for byte the same as the other moves to `.plex_trash`, with its folders; the shortest path stays (`Show.S01E01.mkv`, not the `.1` re-download).
-  - With `--preserve-best`, the copies are ranked by the `plex_reduce_duplicates` rules (and its settings for `--library`, `tv` by default); the best stays, and the others move to `.plex_trash`. It needs `ffprobe`.
+  - With `--preserve-best`, the copies are ranked by the `plex-reduce-duplicates` rules (and its settings for `--library`, `tv` by default); the best stays, and the others move to `.plex_trash`. It needs `ffprobe`.
   - Any other clash leaves the whole show folder as it is (needs you); nothing is written over. `--review` then asks whether to keep every copy (the others get `_1`, `_2`, like the old scripts) or the larger one.
 - With `--execute`, a release folder the moves leave empty (`Ashfall.S05.1080p/`, with its empty `Subs/`) is removed. A folder with anything left in it, such as an `.nfo` or a sample, stays.
 
 ### Movie years
 
-`plex_make_movie_years` sorts a movie library into year folders. It takes only the shared flags. Run `plex_correct_dirs` first, so each movie folder has its year.
+`plex-make-movie-years` sorts a movie library into year folders. It takes only the shared flags. Run `plex-correct-dirs` first, so each movie folder has its year.
 
 ```sh
-plex_make_movie_years /mnt/media/Movies
+plex-make-movie-years /mnt/media/Movies
 ```
 
 ```text
@@ -246,10 +246,10 @@ plex_make_movie_years /mnt/media/Movies
 
 ### Movie extras
 
-`plex_make_movie_extras` puts each movie's extras where Plex looks for them, so Plex shows them as extras and not as another version of the movie. It takes only the shared flags, and uses `ffprobe` (part of FFmpeg) to compare lengths when it is installed.
+`plex-make-movie-extras` puts each movie's extras where Plex looks for them, so Plex shows them as extras and not as another version of the movie. It takes only the shared flags, and uses `ffprobe` (part of FFmpeg) to compare lengths when it is installed.
 
 ```sh
-plex_make_movie_extras /mnt/media/Movies --verbose
+plex-make-movie-extras /mnt/media/Movies --verbose
 ```
 
 ```text
@@ -270,10 +270,10 @@ plex_make_movie_extras /mnt/media/Movies --verbose
 
 ### Duplicates
 
-`plex_reduce_duplicates` finds copies of the same episode (the same season and episode in one show folder) or the same movie (the same edition in one movie folder). It keeps the best copy and moves the others, with their subtitles, to a trash folder. Nothing is deleted: look in the trash, then delete it yourself. It needs `ffprobe` (part of FFmpeg).
+`plex-reduce-duplicates` finds copies of the same episode (the same season and episode in one show folder) or the same movie (the same edition in one movie folder). It keeps the best copy and moves the others, with their subtitles, to a trash folder. Nothing is deleted: look in the trash, then delete it yourself. It needs `ffprobe` (part of FFmpeg).
 
 ```sh
-plex_reduce_duplicates /mnt/media/TV --verbose
+plex-reduce-duplicates /mnt/media/TV --verbose
 ```
 
 ```text
@@ -304,7 +304,7 @@ When the rules cannot tell (no `ffprobe`, a copy it cannot read, or an untagged 
 The censorship and source tags are read from the release tags after the title (from the episode, season, year or resolution tag on), so a show named "Web" or "Unc" is never read as a tag. With both orders set and censorship first:
 
 ```sh
-plex_reduce_duplicates /mnt/media/Anime --library anime --censor uncensored,untagged,censored --sources bluray,web-dl,webrip,hdtv --rank-by censor --verbose
+plex-reduce-duplicates /mnt/media/Anime --library anime --censor uncensored,untagged,censored --sources bluray,web-dl,webrip,hdtv --rank-by censor --verbose
 ```
 
 ```text
@@ -345,7 +345,7 @@ These are never copies: samples, files in extras folders (`Extras`, `Featurettes
 
 ### Flags
 
-The first group is shared by every tool, with the same meaning. The rest belong to `plex_correct_tv_dirs` and `plex_correct_anime_dirs`.
+The first group is shared by every tool, with the same meaning. The rest belong to `plex-correct-tv-dirs` and `plex-correct-anime-dirs`.
 
 | Flag | Meaning |
 |---|---|
@@ -356,7 +356,7 @@ The first group is shared by every tool, with the same meaning. The rest belong 
 | `--verbose` | Explain each decision. |
 | `--debug` | Also log every request; keys are never shown. |
 | `-v`, `-V`, `--version` | Print the version, such as `0.7.0`. |
-| `--review` | With `--execute` at a terminal: for each folder that needs you and has choices, ask what to do (a number), or `s` to skip it. Your choice is made like any other change; for a show tool it is also saved as an override. Ctrl-D stops the questions. In `plex_correct_tv_dirs`, `plex_correct_anime_dirs`, `plex_make_seasons`, `plex_make_all_seasons` and `plex_reduce_duplicates`. |
+| `--review` | With `--execute` at a terminal: for each folder that needs you and has choices, ask what to do (a number), or `s` to skip it. Your choice is made like any other change; for a show tool it is also saved as an override. Ctrl-D stops the questions. In `plex-correct-tv-dirs`, `plex-correct-anime-dirs`, `plex-make-seasons`, `plex-make-all-seasons` and `plex-reduce-duplicates`. |
 | `--axi`, `--json`, `--min`, `--full`, `--fields LIST` | AXI output for agents: TOON, the same as JSON, only the changed paths, every row and full reasons, more row fields (see [Output and exit codes](#output-and-exit-codes)). |
 | `--original-title` | Keep the folder's own title (`Tokaren (2024)`) instead of the database's (`Tōkaren (2024)`). This is the folder's title, not the show's title in its original language. |
 | `--recheck-years` | Also check folders that already have a year; such a folder is renamed only on a clear result, and then also gets the database's title unless `--original-title` is given. |
@@ -375,15 +375,15 @@ When the evidence can't decide a folder, or decides it wrongly, set its name by 
 `NAME` is a full folder name (`Captain Meridian (1963)`) or a title alone (`Star Hat Workshop`). A title alone is the only title searched, the new name uses it exactly, and the year comes from the evidence as usual; when the evidence can't give the year, the folder needs you. Either way, `NAME` must be a safe folder name (no `/ \ : * ? " < > |`).
 
 ```sh
-plex_correct_tv_dirs --set-override "Captain Meridian" "Captain Meridian (1963)"
-plex_correct_anime_dirs --set-override "Hoshi Boushi no Kobo" "Star Hat Workshop"
-plex_correct_tv_dirs --list-overrides
-plex_correct_tv_dirs --delete-override "Captain Meridian"
+plex-correct-tv-dirs --set-override "Captain Meridian" "Captain Meridian (1963)"
+plex-correct-anime-dirs --set-override "Hoshi Boushi no Kobo" "Star Hat Workshop"
+plex-correct-tv-dirs --list-overrides
+plex-correct-tv-dirs --delete-override "Captain Meridian"
 ```
 
 ## Configuration
 
-Settings are read from the command line, then the environment, then `./.env`, `~/.config/plex-library-tools/.env` and `~/.media-library-tools/.env`, in that order. One of the two show databases is enough; both give more evidence. A bad value for a `plex_reduce_duplicates` setting stops the run with exit code 2 and names the setting.
+Settings are read from the command line, then the environment, then `./.env`, `~/.config/plex-library-tools/.env` and `~/.media-library-tools/.env`, in that order. One of the two show databases is enough; both give more evidence. A bad value for a `plex-reduce-duplicates` setting stops the run with exit code 2 and names the setting.
 
 | Name | Default | Meaning |
 |---|---|---|
@@ -393,16 +393,16 @@ Settings are read from the command line, then the environment, then `./.env`, `~
 | `PLT_LLM_URL` | none | OpenAI-compatible server for the LLM, for example `http://localhost:11434` (Ollama) or a LiteLLM proxy. |
 | `PLT_LLM_MODEL` | none | Model name. The LLM is used only when both the URL and the model are set. |
 | `PLT_LLM_API_KEY` | none | Key for the LLM server, if it needs one. |
-| `PLT_LANGUAGE` | `en` | Your language, for `plex_reduce_duplicates`. |
-| `PLT_REDUCE_TV` | `dub,original+subs,original` | The language order for `plex_reduce_duplicates --library tv`, best first. |
+| `PLT_LANGUAGE` | `en` | Your language, for `plex-reduce-duplicates`. |
+| `PLT_REDUCE_TV` | `dub,original+subs,original` | The language order for `plex-reduce-duplicates --library tv`, best first. |
 | `PLT_REDUCE_ANIME` | `original+subs,original+burned,dub` | The same for `--library anime`. |
 | `PLT_REDUCE_MOVIES` | `dub,original+subs,original` | The same for `--library movies`. |
-| `PLT_REDUCE_RANK_BY` | `language,resolution,censor,source` | The order of the ranking steps for `plex_reduce_duplicates`. |
+| `PLT_REDUCE_RANK_BY` | `language,resolution,censor,source` | The order of the ranking steps for `plex-reduce-duplicates`. |
 | `PLT_REDUCE_CENSOR` | off | The censorship order, such as `uncensored,untagged,censored`. |
 | `PLT_REDUCE_SOURCES` | off | The source order, such as `bluray,web-dl,webrip,hdtv`. |
 | `PLT_REDUCE_MIN_LENGTH` | `0.9` | The share of the longest copy a copy must reach to play to the end; `0` turns the rule off. |
-| `PLT_DIRS_RESOLUTION` | `yes` | `yes` keeps the resolution in the names `plex_correct_dirs` makes (`Movie Name (2020) [1080p]`); `no` leaves it out. |
-| `PLT_WORKERS` | `8` | Files `ffprobe` reads at once in `plex_reduce_duplicates`. |
+| `PLT_DIRS_RESOLUTION` | `yes` | `yes` keeps the resolution in the names `plex-correct-dirs` makes (`Movie Name (2020) [1080p]`); `no` leaves it out. |
+| `PLT_WORKERS` | `8` | Files `ffprobe` reads at once in `plex-reduce-duplicates`. |
 | `PLT_OUTPUT` | `auto` | `auto` (AXI output when stdout is not a terminal), `human` or `axi`. Set `human` for cron jobs and scripts that read the human lines. |
 | `NO_COLOR` | unset | Any value turns colored labels off. |
 
@@ -414,12 +414,12 @@ Overrides are in `~/.config/plex-library-tools/overrides.json`, one section per 
 
 ## Output and exit codes
 
-At a terminal, output is one line per folder (or per item for `plex_correct_dirs`, per show for `plex_make_shows`, per movie for `plex_make_movie_years` and `plex_make_movie_extras`), then a summary line. The labels are `[WOULD RENAME]` (or `[RENAMED]` with `--execute`), `[WOULD MOVE]` (or `[MOVED]`), `[OK]`, `[NEEDS YOU]` with the reason, `[ARCHIVES ONLY]`, and `[ERROR]`. `--report PATH` also writes every decision as JSON (`tool`, `version`, `path`, `dry_run`, and one entry per folder with its status, reason, candidates, ruled-out shows and moves). Every tool uses the same labels and the same report form.
+At a terminal, output is one line per folder (or per item for `plex-correct-dirs`, per show for `plex-make-shows`, per movie for `plex-make-movie-years` and `plex-make-movie-extras`), then a summary line. The labels are `[WOULD RENAME]` (or `[RENAMED]` with `--execute`), `[WOULD MOVE]` (or `[MOVED]`), `[OK]`, `[NEEDS YOU]` with the reason, `[ARCHIVES ONLY]`, and `[ERROR]`. `--report PATH` also writes every decision as JSON (`tool`, `version`, `path`, `dry_run`, and one entry per folder with its status, reason, candidates, ruled-out shows and moves). Every tool uses the same labels and the same report form.
 
 For agents and pipes, every tool prints one [AXI](https://axi.md) result instead: compact [TOON](https://toonformat.dev) with `counts`, one row per folder (`folder`, `status`, `to`, `reason`; changes first, at most 50 unless `--full`) and `help` with the next commands to run. It is the default when stdout is not a terminal, and `--axi` turns it on at a terminal; `PLT_OUTPUT=human` keeps the human lines in a pipe or a cron job. `--json` gives the same result as JSON, and `--min` only the path of each folder that changes. Errors are results on stdout with a code, a message and a hint. AXI output never asks a question, so `--execute` needs `-y`. The schema is in [docs/axi.md](docs/axi.md).
 
 ```text
-tool: plex_make_movie_years
+tool: plex-make-movie-years
 version: 0.7.3
 path: /mnt/media/Movies
 dry_run: true
@@ -431,7 +431,7 @@ folders[3]{folder,status,to,reason}:
   Metropolis (1927) Restored (2010),move,"2010",the year is 2010
   Sintel (2010),move,"2010",the year is 2010
   His Girl Friday,ok,null,no year in the name; it stays
-help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 changes
+help[1]: Run `plex-make-movie-years /mnt/media/Movies --execute -y` to make 2 changes
 ```
 
 | Code | Meaning |
@@ -445,15 +445,15 @@ help[1]: Run `plex_make_movie_years /mnt/media/Movies --execute -y` to make 2 ch
 
 TOON output is smaller than the same result as JSON. Measured with plex-library-tools 0.7.3 on a made-up library (no network, a stand-in `ffprobe` that answers from the file name) by [`benchmarks/axi_size.py`](benchmarks/axi_size.py); the full table, the date, the machine and the method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md). The byte counts are the same on every machine, and a test checks the committed ones against a fresh run.
 
-- TOON (`--axi`) against JSON (`--json`), every row: 38.1% fewer bytes over all eight measured commands, from 15.4% (the home view) to 46.5% (`plex_make_shows`).
-- One run on that library, Python start-up included, took under 0.1 seconds for each command on the machine in the table, except `plex_make_movie_extras`, which reads all 200 videos with `ffprobe` (about 1.4 seconds with the stand-in; a real `ffprobe` on a network share is slower).
+- TOON (`--axi`) against JSON (`--json`), every row: 38.1% fewer bytes over all eight measured commands, from 15.4% (the home view) to 46.5% (`plex-make-shows`).
+- One run on that library, Python start-up included, took under 0.1 seconds for each command on the machine in the table, except `plex-make-movie-extras`, which reads all 200 videos with `ffprobe` (about 1.4 seconds with the stand-in; a real `ffprobe` on a network share is slower).
 - `--version` from a `.pyz` answers before the tool's code loads.
 
-The show tools (`plex_correct_tv_dirs`, `plex_correct_anime_dirs`) are not in the benchmark: their time and output are the database lookups, which need the network (and are cached for 7 days).
+The show tools (`plex-correct-tv-dirs`, `plex-correct-anime-dirs`) are not in the benchmark: their time and output are the database lookups, which need the network (and are cached for 7 days).
 
 ## How it works
 
-This is how `plex_correct_tv_dirs` and `plex_correct_anime_dirs` decide a folder.
+This is how `plex-correct-tv-dirs` and `plex-correct-anime-dirs` decide a folder.
 
 1. The folder name gives a title, a year if it has one, and tags (`6 Streets (2017) [QxSubs]` gives `6 Streets`, 2017). A title in brackets is searched as a second title (`New Rustlers (Laço Novo)`).
 2. The files give season and episode numbers, episode counts per season, years in release names (`Tokaren.2024.S01E01`) and episode titles.
@@ -469,16 +469,16 @@ When TVDB and TMDB give different years, TMDB's is used, as Plex shows it; the o
 ## Limits
 
 - Files and folders are moved, but episode files are never renamed (only a subtitle taken out of a `Subs/<episode>/` folder gets the episode's name). Nothing is deleted or written over.
-- `plex_reduce_duplicates` guesses a show's original language from its copies: when no copy has audio in another language (untagged audio included), it can't tell a dub from the original, so the resolution decides.
-- `plex_reduce_duplicates` shows only the first problem of a folder that needs you, and one undecided episode keeps the whole show folder as it is.
-- `plex_make_shows` groups by the title in the name: `Kougeki no Kyoshin` and `Siege of Colossi` (one show's romaji and English titles) stay two shows.
+- `plex-reduce-duplicates` guesses a show's original language from its copies: when no copy has audio in another language (untagged audio included), it can't tell a dub from the original, so the resolution decides.
+- `plex-reduce-duplicates` shows only the first problem of a folder that needs you, and one undecided episode keeps the whole show folder as it is.
+- `plex-make-shows` groups by the title in the name: `Kougeki no Kyoshin` and `Siege of Colossi` (one show's romaji and English titles) stay two shows.
 - AniList entries are never paired with TMDB or TVDB (AniList has no IDs for them); the same name and year from both count as one name.
 - A folder with no media files can only match on its title, which is rarely enough.
 - Episode counts can differ between aired and DVD order; up to 2 extra episodes per season are allowed.
 - Daily shows with year seasons (`S2017E01`) are not read yet.
-- `plex_correct_dirs` leaves packed scene names (`grp-qwzxshow-0102-1080-web`) and broken brackets as they are.
+- `plex-correct-dirs` leaves packed scene names (`grp-qwzxshow-0102-1080-web`) and broken brackets as they are.
 - An LLM tie-break adds about 30 to 70 seconds per tied folder with a local thinking model (two questions).
-- `plex_make_movie_extras` knows English keywords only (trailer, interview, deleted scene...); other extras in an extras folder go to `Other`, and loose ones stay.
+- `plex-make-movie-extras` knows English keywords only (trailer, interview, deleted scene...); other extras in an extras folder go to `Other`, and loose ones stay.
 - How AXI output meets each of the ten AXI principles is in [docs/axi-audit.md](docs/axi-audit.md).
 
 ## Documentation
@@ -501,7 +501,7 @@ To try the show tools on real databases without your own library, build the samp
 
 ```sh
 uv run python scripts/sample_library.py build /tmp/plt-sample
-plex_correct_tv_dirs /tmp/plt-sample/TV --report tv.json
+plex-correct-tv-dirs /tmp/plt-sample/TV --report tv.json
 uv run python scripts/sample_library.py check tv.json     # lists each folder that differs
 ```
 

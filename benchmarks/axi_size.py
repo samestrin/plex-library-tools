@@ -32,17 +32,17 @@ from plex_library_tools import __version__  # noqa: E402
 
 FIXED_ROOT = "/bench"  # the temporary folder's path, as counted
 EXCLUDED = {  # tools that are not measured, and why (a test checks every other tool is)
-    "plex_correct_tv_dirs": "its time and output are the TVDB and TMDB lookups (network)",
-    "plex_correct_anime_dirs": "its time and output are the AniList, TMDB and TVDB lookups (network)",
+    "plex-correct-tv-dirs": "its time and output are the TVDB and TMDB lookups (network)",
+    "plex-correct-anime-dirs": "its time and output are the AniList, TMDB and TVDB lookups (network)",
 }
 COMMANDS = (  # (name, module, folder, flags, folders in the library for this command)
-    ("plex_correct_dirs", "plex_library_tools.cli.correct_dirs", "downloads", ("--full",), "{n}"),
-    ("plex_make_shows", "plex_library_tools.cli.make_shows", "episodes", ("--full",), "{shows} shows"),
-    ("plex_make_seasons", "plex_library_tools.cli.make_seasons:main_one", "show", ("--full",), "1 show, {n} files"),
-    ("plex_make_all_seasons", "plex_library_tools.cli.make_seasons:main_all", "tv", ("--full",), "{shows} shows"),
-    ("plex_make_movie_years", "plex_library_tools.cli.make_movie_years", "movies", ("--full",), "{n}"),
-    ("plex_make_movie_extras", "plex_library_tools.cli.make_movie_extras", "extras", ("--full",), "{n}"),
-    ("plex_reduce_duplicates", "plex_library_tools.cli.reduce_duplicates", "dups", ("--full",), "{shows} shows, 2 copies of each episode"),
+    ("plex-correct-dirs", "plex_library_tools.cli.correct_dirs", "downloads", ("--full",), "{n}"),
+    ("plex-make-shows", "plex_library_tools.cli.make_shows", "episodes", ("--full",), "{shows} shows"),
+    ("plex-make-seasons", "plex_library_tools.cli.make_seasons:main_one", "show", ("--full",), "1 show, {n} files"),
+    ("plex-make-all-seasons", "plex_library_tools.cli.make_seasons:main_all", "tv", ("--full",), "{shows} shows"),
+    ("plex-make-movie-years", "plex_library_tools.cli.make_movie_years", "movies", ("--full",), "{n}"),
+    ("plex-make-movie-extras", "plex_library_tools.cli.make_movie_extras", "extras", ("--full",), "{n}"),
+    ("plex-reduce-duplicates", "plex_library_tools.cli.reduce_duplicates", "dups", ("--full",), "{shows} shows, 2 copies of each episode"),
     ("plex-library-tools", "plex_library_tools.cli.home", "tv", (), "{shows} shows (no --full here)"),
 )
 

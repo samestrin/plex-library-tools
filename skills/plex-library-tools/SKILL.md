@@ -17,15 +17,15 @@ uvx --from git+https://github.com/samestrin/plex-library-tools.git <tool> <folde
 
 | Tool | What it does |
 |---|---|
-| `plex_correct_tv_dirs PATH` | Rename TV show folders to Title (Year) with TVDB and TMDB. |
-| `plex_correct_anime_dirs PATH` | Rename anime folders the same way with AniList too. |
-| `plex_correct_dirs PATH` | Clean release names and give each loose video a folder. |
-| `plex_make_shows PATH` | Gather loose episode releases into one folder per show. |
-| `plex_make_seasons PATH` | Move one show's episodes into season folders. |
-| `plex_make_all_seasons PATH` | Move every show's episodes into season folders. |
-| `plex_make_movie_years PATH` | Move each movie folder into its year folder. |
-| `plex_make_movie_extras PATH` | Move movie extras into Plex's extras folders. |
-| `plex_reduce_duplicates PATH` | Keep the best copy of each episode or movie and trash the rest. |
+| `plex-correct-tv-dirs PATH` | Rename TV show folders to Title (Year) with TVDB and TMDB. |
+| `plex-correct-anime-dirs PATH` | Rename anime folders the same way with AniList too. |
+| `plex-correct-dirs PATH` | Clean release names and give each loose video a folder. |
+| `plex-make-shows PATH` | Gather loose episode releases into one folder per show. |
+| `plex-make-seasons PATH` | Move one show's episodes into season folders. |
+| `plex-make-all-seasons PATH` | Move every show's episodes into season folders. |
+| `plex-make-movie-years PATH` | Move each movie folder into its year folder. |
+| `plex-make-movie-extras PATH` | Move movie extras into Plex's extras folders. |
+| `plex-reduce-duplicates PATH` | Keep the best copy of each episode or movie and trash the rest. |
 
 How to use them:
 

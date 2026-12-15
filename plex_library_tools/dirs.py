@@ -1,4 +1,4 @@
-"""plex_correct_dirs' rules: clean a release name, and put a loose video in a folder of its own.
+"""plex-correct-dirs' rules: clean a release name, and put a loose video in a folder of its own.
 
 A release name is a title, then maybe a year, then tags: `Movie.Name.2020.1080p.BluRay.x264-GRP`.
 The clean name keeps the title, the year in parentheses, a season tag (`S01`, so the

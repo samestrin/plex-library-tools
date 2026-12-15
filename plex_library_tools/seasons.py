@@ -1,4 +1,4 @@
-"""plex_make_seasons' rules: put each episode, and its subtitles, in its season folder.
+"""plex-make-seasons' rules: put each episode, and its subtitles, in its season folder.
 
 Videos anywhere in a show folder move to `Season N/` (an existing `Season 01` or
 `Specials` folder is used). Samples stay, subtitles go with their episode, and a
